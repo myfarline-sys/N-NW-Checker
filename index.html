@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>N&amp;NW Checker V1.3</title>
+<title>N&amp;NW Checker V1.4</title>
 <style>
   :root {
     --primary: #1d4ed8;
@@ -169,7 +169,7 @@
 
 <div class="topbar">
   <div>
-    <h1>N&amp;NW Checker <span style="font-size:11px;opacity:0.85;">V1.3</span></h1>
+    <h1>N&amp;NW Checker <span style="font-size:11px;opacity:0.85;">V1.4</span></h1>
     <small id="syncStatusText">Sedia • Local + Google Sheet</small>
   </div>
   <button class="sync-btn" type="button" onclick="syncTwoWay()">↻ Sync Sheet</button>
@@ -429,7 +429,10 @@
 
 <script>
 const DEFAULT_EXEC_URL = 'https://script.google.com/macros/s/AKfycbyv19BOvudws6zBze1jreNX0bSW_AUxCACOaphflGEOLT2YNNQeNq39Icxwd3fdSBHaSw/exec';
-const STORAGE_KEY = 'nnw_checker_v1_3_state';
+const STORAGE_KEY = 'nnw_checker_v1_4_state';
+const TAB_CHAR = String.fromCharCode(9);
+const NEWLINE_CHAR = String.fromCharCode(10);
+
 let isSubmitting = false;
 let isSyncing = false;
 
@@ -514,19 +517,21 @@ function saveLocal() {
 function loadLocal() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY) ||
+                localStorage.getItem('nnw_checker_v1_3_state') ||
                 localStorage.getItem('nnw_checker_v1_2_state') ||
                 localStorage.getItem('nnw_checker_v1_1_state');
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed && typeof parsed === 'object') {
         state = Object.assign({}, state, parsed);
-        if (!state.excelCopiedKeys) state.excelCopiedKeys = {};
+        if (!state.excelCopiedKeys || typeof state.excelCopiedKeys !== 'object') state.excelCopiedKeys = {};
         if (!Array.isArray(state.selectedWovenRolls)) state.selectedWovenRolls = [];
         if (!Array.isArray(state.selectedNonWovenRolls)) state.selectedNonWovenRolls = [];
         if (!Array.isArray(state.logWoven)) state.logWoven = [];
         if (!Array.isArray(state.logNonWoven)) state.logNonWoven = [];
         if (!Array.isArray(state.masterWoven)) state.masterWoven = [];
         if (!Array.isArray(state.masterNonWoven)) state.masterNonWoven = [];
+        if (typeof state.wovenMax !== 'number' || state.wovenMax < 5 || state.wovenMax > 50) state.wovenMax = 30;
       }
     }
   } catch (e) {}
@@ -924,10 +929,10 @@ function makeCell(text, bold) {
   const td = document.createElement('td');
   if (bold) {
     const b = document.createElement('b');
-    b.textContent = text || '';
+    b.textContent = text !== undefined && text !== null ? String(text) : '';
     td.appendChild(b);
   } else {
-    td.textContent = text || '';
+    td.textContent = text !== undefined && text !== null ? String(text) : '';
   }
   return td;
 }
@@ -1047,10 +1052,9 @@ function copyForExcel() {
       r.Location || '',
       r.Date || '',
       r.Update !== undefined ? r.Update : 1
-    ].join('	');
+    ].join(TAB_CHAR);
   });
-  const textToCopy = lines.join('
-');
+  const textToCopy = lines.join(NEWLINE_CHAR);
 
   function markCopiedDone() {
     rows.forEach(function(r) { setRowExcelCopied(state.dept, r, true); });
@@ -1317,7 +1321,7 @@ function exportBackupJson() {
   const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = 'N&NW_Checker_V1.3_Backup_' + getTodayStr(0).replace(/\//g, '-') + '.json';
+  a.download = 'N&NW_Checker_V1.4_Backup_' + getTodayStr(0).replace(/\//g, '-') + '.json';
   a.click();
 }
 
