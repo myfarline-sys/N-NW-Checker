@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>N&NW Checker V1.7</title>
+<title>N&NW Checker V1.8</title>
 <style>
   :root {
     --primary: #1d4ed8;
@@ -75,7 +75,7 @@
   }
   input:focus, select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary-light); }
 
-  /* Clean Lot Info Card (PVD Stock Picker style — no inline form clutter) */
+  /* Clean Lot Info Card */
   .lot-summary-top {
     display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;
   }
@@ -105,6 +105,14 @@
     background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px;
     padding: 4px 9px; font-size: 11.5px; font-weight: 700; color: var(--text);
   }
+  .info-chip-sheet {
+    background: #dcfce7; border: 1px solid #86efac; border-radius: 8px;
+    padding: 4px 9px; font-size: 11.5px; font-weight: 800; color: #15803d;
+  }
+  .info-chip-pending {
+    background: #fef3c7; border: 1px solid #fde68a; border-radius: 8px;
+    padding: 4px 9px; font-size: 11.5px; font-weight: 800; color: #b45309;
+  }
   .lot-actions-col {
     display: flex; flex-direction: column; gap: 6px; align-items: flex-end; flex-shrink: 0;
   }
@@ -119,7 +127,7 @@
     border: 1px solid var(--border); color: var(--text);
   }
 
-  /* Thumb-Zone Lot Switcher Bar (PVD Stock Picker style) */
+  /* Thumb-Zone Lot Switcher Bar */
   .thumb-bar {
     position: fixed; bottom: 56px; left: 0; right: 0; z-index: 45;
     padding: 0 12px 6px; pointer-events: none;
@@ -142,7 +150,7 @@
     display: flex; align-items: center; justify-content: center; gap: 6px;
   }
 
-  /* Bottom Sheet Modal (PVD Stock Picker style) */
+  /* Bottom Sheet Modal */
   .modal-backdrop {
     position: fixed; inset: 0; z-index: 90; background: rgba(15, 23, 42, 0.58);
     display: flex; align-items: flex-end; justify-content: center; padding: 10px;
@@ -277,7 +285,7 @@
 
 <div class="topbar">
   <div>
-    <h1>N&amp;NW Checker <span style="font-size:11px;opacity:0.85;">V1.7</span></h1>
+    <h1>N&amp;NW Checker <span style="font-size:11px;opacity:0.85;">V1.8</span></h1>
     <small id="syncStatusText">Sedia • Local + Google Sheet</small>
   </div>
   <div style="display:flex;gap:6px;">
@@ -295,7 +303,7 @@
 <div id="toast" class="toast"></div>
 
 <div id="pane-checking" class="tab-pane active container">
-  <!-- CLEAN COMPACT LOT CARD (NO INLINE FORM CLUTTER) -->
+  <!-- CLEAN COMPACT LOT CARD WITH SYNCED SHEET COUNT -->
   <div class="card">
     <div class="lot-summary-top">
       <div style="flex:1;min-width:0;">
@@ -312,6 +320,8 @@
         <div class="lot-chips-row">
           <span class="info-chip mono">MTR: <b id="dispMtr">100</b></span>
           <span class="info-chip mono">Location: <b id="dispLocation">-</b></span>
+          <span class="info-chip-sheet mono" id="dispSyncedChip">Sheet: <b id="dispSyncedCount">0</b> Roll</span>
+          <span class="info-chip-pending mono hidden" id="dispPendingChip">Pending: <b id="dispPendingCount">0</b></span>
         </div>
       </div>
 
@@ -515,7 +525,7 @@
   </div>
 </div>
 
-<!-- THUMB-ZONE LOT SWITCHER BAR (PVD STOCK PICKER STYLE) -->
+<!-- THUMB-ZONE LOT SWITCHER BAR -->
 <div id="thumbLotSwitcherBar" class="thumb-bar">
   <div class="thumb-inner">
     <button type="button" class="thumb-nav-btn" onclick="switchRelativeLot(-1)">◀ Sebelum</button>
@@ -527,7 +537,7 @@
   </div>
 </div>
 
-<!-- MODAL: QUICK LOT SHEET (POPUP TUKAR LOT) -->
+<!-- MODAL: QUICK LOT SHEET -->
 <div id="lotSheetModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeLotSheetModal()">
   <div class="modal-box">
     <div class="modal-head">
@@ -544,7 +554,7 @@
   </div>
 </div>
 
-<!-- MODAL: NEW / EDIT LOT (POPUP BORANG LOT) -->
+<!-- MODAL: NEW / EDIT LOT -->
 <div id="lotFormModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeLotFormModal()">
   <div class="modal-box">
     <div class="modal-head">
@@ -611,7 +621,7 @@
 
 <script>
 const DEFAULT_EXEC_URL = 'https://script.google.com/macros/s/AKfycbyv19BOvudws6zBze1jreNX0bSW_AUxCACOaphflGEOLT2YNNQeNq39Icxwd3fdSBHaSw/exec';
-const STORAGE_KEY = 'nnw_checker_v1_7_state';
+const STORAGE_KEY = 'nnw_checker_v1_8_state';
 const TAB_CHAR = String.fromCharCode(9);
 const NEWLINE_CHAR = String.fromCharCode(10);
 
@@ -716,9 +726,9 @@ function saveLocal() {
 function loadLocal() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY) ||
+                localStorage.getItem('nnw_checker_v1_7_state') ||
                 localStorage.getItem('nnw_checker_v1_6_state') ||
-                localStorage.getItem('nnw_checker_v1_5_state') ||
-                localStorage.getItem('nnw_checker_v1_4_state');
+                localStorage.getItem('nnw_checker_v1_5_state');
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed && typeof parsed === 'object') {
@@ -753,6 +763,22 @@ function setActiveLotObj(obj) {
   else state.activeLotNonWoven = obj;
 }
 
+function getRollCountsForLot(dept, lotNo) {
+  const cleanTarget = String(lotNo || '').trim().toUpperCase().replace(/-AL$/i, '');
+  if (!cleanTarget) return { synced: 0, pending: 0, total: 0 };
+  const logList = dept === 'Woven' ? state.logWoven : state.logNonWoven;
+  let synced = 0;
+  let pending = 0;
+  logList.forEach(function(r) {
+    const rLot = String(r.Lot_No || '').trim().toUpperCase().replace(/-AL$/i, '');
+    if (rLot === cleanTarget) {
+      if (r._pending) pending += 1;
+      else synced += 1;
+    }
+  });
+  return { synced: synced, pending: pending, total: synced + pending };
+}
+
 function getCombinedLotOptionsForDept() {
   const masterList = state.dept === 'Woven' ? state.masterWoven : state.masterNonWoven;
   const customList = state.dept === 'Woven' ? state.customLotsWoven : state.customLotsNonWoven;
@@ -780,7 +806,8 @@ function getCombinedLotOptionsForDept() {
         MTR: Number(it.MTR) || 100,
         Location: it.Location || '',
         source: sourceLabel,
-        rollCount: 0
+        syncedCount: 0,
+        pendingCount: 0
       });
     }
   }
@@ -792,7 +819,9 @@ function getCombinedLotOptionsForDept() {
     if (!cleanLot) return;
     upsertLot(r, 'Log Aktif');
     if (map.has(cleanLot)) {
-      map.get(cleanLot).rollCount += 1;
+      const entry = map.get(cleanLot);
+      if (r._pending) entry.pendingCount += 1;
+      else entry.syncedCount += 1;
     }
   });
 
@@ -821,14 +850,23 @@ function updateLotHeaderDisplay() {
   document.getElementById('dispLocation').textContent = loc || '-';
   document.getElementById('previewAlLot').textContent = lot ? (lot + '-AL') : 'Lot-AL';
 
+  // Synced & Pending roll count badges on Info Card
+  const counts = getRollCountsForLot(state.dept, lot);
+  document.getElementById('dispSyncedCount').textContent = counts.synced;
+  const pendChip = document.getElementById('dispPendingChip');
+  if (counts.pending > 0) {
+    document.getElementById('dispPendingCount').textContent = counts.pending;
+    pendChip.classList.remove('hidden');
+  } else {
+    pendChip.classList.add('hidden');
+  }
+
   // Update thumb bar label
-  const allLots = getCombinedLotOptionsForDept();
-  const found = allLots.find(function(x) { return x.Lot_No === lot.toUpperCase(); });
-  const rollInfo = found ? (' (' + found.rollCount + ' roll)') : '';
+  const rollInfo = lot ? (' (' + counts.synced + ' roll)') : '';
   document.getElementById('thumbLotLabel').textContent = lot ? (lot + rollInfo) : ('Pilih Lot ' + state.dept);
 }
 
-/* THUMB-ZONE LOT SWITCHER (SEBELUM / SETERUSNYA / POPUP SHEET) */
+/* THUMB-ZONE LOT SWITCHER */
 function switchRelativeLot(step) {
   const list = getCombinedLotOptionsForDept();
   if (list.length === 0) {
@@ -839,7 +877,7 @@ function switchRelativeLot(step) {
   const idx = list.findIndex(function(x) { return x.Lot_No === curLot; });
   const nextIdx = idx === -1 ? 0 : (idx + step + list.length) % list.length;
   selectLotFromSheet(list[nextIdx]);
-  showToast('Lot aktif: ' + list[nextIdx].Lot_No);
+  showToast('Lot aktif: ' + list[nextIdx].Lot_No + ' (' + list[nextIdx].syncedCount + ' roll di Sheet)');
 }
 
 function openLotSheetModal() {
@@ -897,9 +935,14 @@ function renderLotSheetList() {
       topRow.appendChild(locBadge);
     }
 
+    const sheetBadge = document.createElement('span');
+    sheetBadge.style.cssText = 'background:#dcfce7;color:#15803d;border:1px solid #86efac;padding:2px 7px;border-radius:6px;font-size:11px;font-weight:800;';
+    sheetBadge.textContent = 'Sheet: ' + it.syncedCount + ' roll';
+    topRow.appendChild(sheetBadge);
+
     const sub1 = document.createElement('div');
     sub1.style.cssText = 'font-size:11.5px;color:#475569;margin-top:4px;';
-    sub1.textContent = [it.Item_Master, it.MTR ? (it.MTR + 'm') : '', it.rollCount + ' roll'].filter(Boolean).join(' • ');
+    sub1.textContent = [it.Item_Master, it.MTR ? (it.MTR + 'm') : ''].filter(Boolean).join(' • ');
 
     const sub2 = document.createElement('div');
     sub2.style.cssText = 'font-size:11px;font-weight:800;margin-top:3px;color:' + (isActive ? 'var(--primary)' : '#64748b') + ';';
@@ -1077,7 +1120,6 @@ function setDept(dept) {
   document.getElementById('wovenPickerCard').style.display = dept === 'Woven' ? 'block' : 'none';
   document.getElementById('nonWovenPickerCard').style.display = dept === 'Non-Woven' ? 'block' : 'none';
 
-  // Auto-pilih Lot pertama jika activeLot dept ini masih kosong
   if (!getActiveLotObj().Lot_No) {
     const list = getCombinedLotOptionsForDept();
     if (list.length > 0) {
@@ -1365,6 +1407,7 @@ async function submitChecking() {
           const key = state.dept === 'Woven' ? 'logWoven' : 'logNonWoven';
           state[key].forEach(function(item) { delete item._pending; });
           saveLocal();
+          updateLotHeaderDisplay();
           renderRecords();
           if (state.dept === 'Woven') renderWovenGrid();
           document.getElementById('syncStatusText').textContent = 'Synced • ' + new Date().toLocaleTimeString();
@@ -1814,7 +1857,7 @@ function exportBackupJson() {
   const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = 'N&NW_Checker_V1.7_Backup_' + getTodayStr(0).replace(/\//g, '-') + '.json';
+  a.download = 'N&NW_Checker_V1.8_Backup_' + getTodayStr(0).replace(/\//g, '-') + '.json';
   a.click();
 }
 
