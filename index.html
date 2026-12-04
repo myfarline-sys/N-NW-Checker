@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>N&NW Checker V1.22</title>
+<title>N&NW Checker V1.23</title>
 <style>
  :root {
  --primary: #1d4ed8;
@@ -293,7 +293,7 @@
 
 <div class="topbar">
  <div>
- <h1>N&amp;NW Checker <span style="font-size:11px;opacity:0.85;">V1.22</span></h1>
+ <h1>N&amp;NW Checker <span style="font-size:11px;opacity:0.85;">V1.23</span></h1>
  <small id="syncStatusText">Sedia • Auto-Sync Google Sheet</small>
  </div>
  <div style="display:flex;gap:6px;">
@@ -632,7 +632,7 @@
 
 <script>
 const DEFAULT_EXEC_URL = 'https://script.google.com/macros/s/AKfycbyv19BOvudws6zBze1jreNX0bSW_AUxCACOaphflGEOLT2YNNQeNq39Icxwd3fdSBHaSw/exec';
-const STORAGE_KEY = 'nnw_checker_v1_22_state';
+const STORAGE_KEY = 'nnw_checker_v1_23_state';
 const TAB_CHAR = String.fromCharCode(9);
 const NEWLINE_CHAR = String.fromCharCode(10);
 
@@ -753,13 +753,13 @@ function restoreDraftForActiveLot() {
  }
  });
  } else {
- state.selectedNonWovenRolls = (draft && Array.isArray(draft.rolls)) ? draft.rolls.slice() : [];
+ state.selectedNonWovenRolls = (draft && Array.isArray(draft.rolls)) ? draft.rolls.map(formatRollCode) : [];
  }
 }
 
 function getRowKey(dept, r) {
  const cleanLot = strTrim(r.Lot_No).toUpperCase().replace(/-AL$/i, '');
- const rollStr = dept === 'Woven' ? pad3(Number(r.Roll) || r.Roll) : strTrim(r.Roll);
+ const rollStr = formatRollCode(r.Roll);
  const dateStr = strTrim(r.Date);
  return dept + '|' + cleanLot + '|' + rollStr + '|' + dateStr;
 }
@@ -795,6 +795,16 @@ function pad3(num) {
  return String(num).padStart(3, '0');
 }
 
+function formatRollCode(val) {
+ const s = strTrim(val);
+ if (!s) return '';
+ if (/^\d+$/.test(s)) {
+ const n = parseInt(s, 10);
+ return n < 1000 ? String(n).padStart(3, '0') : String(n);
+ }
+ return s;
+}
+
 function showToast(msg) {
  const t = document.getElementById('toast');
  if (!t) return;
@@ -827,7 +837,7 @@ function saveLocal() {
 function loadLocal() {
  try {
  const raw = localStorage.getItem(STORAGE_KEY) ||
- localStorage.getItem('nnw_checker_v1_21_state') || localStorage.getItem('nnw_checker_v1_20_state') ||
+ localStorage.getItem('nnw_checker_v1_22_state') || localStorage.getItem('nnw_checker_v1_21_state') || localStorage.getItem('nnw_checker_v1_20_state') ||
  localStorage.getItem('nnw_checker_v1_19_state');
  if (raw) {
  const parsed = JSON.parse(raw);
@@ -843,6 +853,7 @@ function loadLocal() {
  if (!Array.isArray(state.selectedNonWovenRolls)) state.selectedNonWovenRolls = [];
  if (!Array.isArray(state.logWoven)) state.logWoven = [];
  if (!Array.isArray(state.logNonWoven)) state.logNonWoven = [];
+ else state.logNonWoven.forEach(function(item) { item.Roll = formatRollCode(item.Roll); });
  if (!Array.isArray(state.masterWoven)) state.masterWoven = [];
  if (!Array.isArray(state.masterNonWoven)) state.masterNonWoven = [];
  if (typeof state.wovenMax !== 'number' || state.wovenMax < 5 || state.wovenMax > 50) state.wovenMax = 30;
@@ -1438,9 +1449,13 @@ function addNonWovenRange() {
  const e = parseInt(document.getElementById('nwRangeEnd').value, 10);
  if (isNaN(s) || isNaN(e) || e < s) return showToast('Julat roll tidak sah');
  if (e - s > 200) return showToast('Maksimum 200 roll sekali tambah');
- const set = new Set(state.selectedNonWovenRolls);
- for (let i = s; i <= e; i++) set.add(String(i));
- state.selectedNonWovenRolls = Array.from(set).sort(function(a, b) { return Number(a) - Number(b); });
+ const set = new Set(state.selectedNonWovenRolls.map(formatRollCode));
+ for (let i = s; i <= e; i++) set.add(formatRollCode(i));
+ state.selectedNonWovenRolls = Array.from(set).sort(function(a, b) {
+ const na = Number(a), nb = Number(b);
+ if (!isNaN(na) && !isNaN(nb)) return na - nb;
+ return a.localeCompare(b);
+ });
  document.getElementById('nwRangeStart').value = '';
  document.getElementById('nwRangeEnd').value = '';
  saveDraftState();
@@ -1451,10 +1466,14 @@ function addNonWovenRange() {
 function addNonWovenSingles() {
  const raw = document.getElementById('nwSingleInput').value;
  if (!strTrim(raw)) return;
- const parts = raw.split(/[\s,]+/).map(function(x) { return strTrim(x); }).filter(Boolean);
- const set = new Set(state.selectedNonWovenRolls);
+ const parts = raw.split(/[\s,]+/).map(function(x) { return formatRollCode(x); }).filter(Boolean);
+ const set = new Set(state.selectedNonWovenRolls.map(formatRollCode));
  parts.forEach(function(p) { set.add(p); });
- state.selectedNonWovenRolls = Array.from(set).sort(function(a, b) { return Number(a) - Number(b); });
+ state.selectedNonWovenRolls = Array.from(set).sort(function(a, b) {
+ const na = Number(a), nb = Number(b);
+ if (!isNaN(na) && !isNaN(nb)) return na - nb;
+ return a.localeCompare(b);
+ });
  document.getElementById('nwSingleInput').value = '';
  saveDraftState();
  updateLotHeaderDisplay();
@@ -1565,7 +1584,7 @@ async function submitChecking() {
  Item_Master: itemMaster,
  Item_Description: desc,
  Lot_No: lot,
- Roll: String(r),
+ Roll: formatRollCode(r),
  Width: width,
  MTR: stdMtr,
  Location: location,
@@ -1711,7 +1730,7 @@ function renderRecords() {
  }
  tr.appendChild(tdLot);
 
- tr.appendChild(makeCell(r.Roll, true));
+ tr.appendChild(makeCell(formatRollCode(r.Roll), true));
  tr.appendChild(makeCell(r.Width, false));
  tr.appendChild(makeCell(r.MTR, false));
  tr.appendChild(makeCell(r.Location, false));
@@ -1785,7 +1804,7 @@ function copyForExcel() {
  r.Item_Master || '',
  r.Item_Description || '',
  r.Lot_No || '',
- r.Roll || '',
+ formatRollCode(r.Roll) || '',
  r.Width || '',
  r.MTR || '',
  r.Location || '',
@@ -1906,7 +1925,7 @@ function printA4Verification() {
  '<td style="border:1px solid #000;padding:4px;">' + (r.Item_Master || '') + '</td>' +
  '<td style="border:1px solid #000;padding:4px;">' + (r.Item_Description || '') + '</td>' +
  '<td style="border:1px solid #000;padding:4px;font-weight:bold;">' + (r.Lot_No || '') + '</td>' +
- '<td style="border:1px solid #000;padding:4px;text-align:center;font-weight:bold;">' + (r.Roll || '') + '</td>' +
+ '<td style="border:1px solid #000;padding:4px;text-align:center;font-weight:bold;">' + (formatRollCode(r.Roll) || '') + '</td>' +
  '<td style="border:1px solid #000;padding:4px;text-align:center;">' + (r.Width || '') + '</td>' +
  '<td style="border:1px solid #000;padding:4px;text-align:right;">' + (r.MTR || '') + '</td>' +
  '<td style="border:1px solid #000;padding:4px;">' + (r.Location || '') + '</td>' +
@@ -2157,7 +2176,10 @@ async function syncTwoWay() {
  state.logWoven = data.logWoven.concat(stillPendingW);
  }
  if (Array.isArray(data.logNonWoven)) {
- state.logNonWoven = data.logNonWoven.concat(stillPendingNW);
+ state.logNonWoven = data.logNonWoven.map(function(item) {
+ item.Roll = formatRollCode(item.Roll);
+ return item;
+ }).concat(stillPendingNW);
  }
  if (Array.isArray(data.masterWoven)) {
  state.masterWoven = data.masterWoven;
@@ -2198,7 +2220,7 @@ function exportBackupJson() {
  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
  const a = document.createElement('a');
  a.href = URL.createObjectURL(blob);
- a.download = 'N&NW_Checker_V1.22_Backup_' + getTodayStr(0).replace(/\//g, '-') + '.json';
+ a.download = 'N&NW_Checker_V1.23_Backup_' + getTodayStr(0).replace(/\//g, '-') + '.json';
  a.click();
 }
 
