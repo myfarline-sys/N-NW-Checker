@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>N&NW Checker V1.19</title>
+<title>N&NW Checker V1.20</title>
 <style>
  :root {
  --primary: #1d4ed8;
@@ -293,7 +293,7 @@
 
 <div class="topbar">
  <div>
- <h1>N&amp;NW Checker <span style="font-size:11px;opacity:0.85;">V1.19</span></h1>
+ <h1>N&amp;NW Checker <span style="font-size:11px;opacity:0.85;">V1.20</span></h1>
  <small id="syncStatusText">Sedia • Auto-Save Local + Google Sheet</small>
  </div>
  <div style="display:flex;gap:6px;">
@@ -552,6 +552,7 @@
  <div class="modal-head">
  <h3>Tukar Lot Aktif (<span id="lotSheetDeptName">WOVEN</span>)</h3>
  <div style="display:flex;gap:6px;align-items:center;">
+ <button type="button" class="btn btn-secondary btn-sm" style="width:auto;" onclick="clearActiveLotForDept()">Kosongkan</button>
  <button type="button" class="btn btn-primary btn-sm" style="width:auto;" onclick="closeLotSheetModal(); openNewLotModal();">+ Lot Baru</button>
  <button type="button" class="btn-icon" onclick="closeLotSheetModal()">✕</button>
  </div>
@@ -630,7 +631,7 @@
 
 <script>
 const DEFAULT_EXEC_URL = 'https://script.google.com/macros/s/AKfycbyv19BOvudws6zBze1jreNX0bSW_AUxCACOaphflGEOLT2YNNQeNq39Icxwd3fdSBHaSw/exec';
-const STORAGE_KEY = 'nnw_checker_v1_19_state';
+const STORAGE_KEY = 'nnw_checker_v1_20_state';
 const TAB_CHAR = String.fromCharCode(9);
 const NEWLINE_CHAR = String.fromCharCode(10);
 
@@ -788,8 +789,8 @@ function getTodayStr(offsetDays) {
 }
 
 function strTrim(val) {
-  if (val === undefined || val === null) return '';
-  return String(val).trim();
+ if (val === undefined || val === null) return '';
+ return String(val).trim();
 }
 
 function pad3(num) {
@@ -828,7 +829,7 @@ function saveLocal() {
 function loadLocal() {
  try {
  const raw = localStorage.getItem(STORAGE_KEY) ||
- localStorage.getItem('nnw_checker_v1_18_state') || localStorage.getItem('nnw_checker_v1_17_state') || localStorage.getItem('nnw_checker_v1_16_state') || localStorage.getItem('nnw_checker_v1_15_state') || localStorage.getItem('nnw_checker_v1_14_state') || localStorage.getItem('nnw_checker_v1_13_state') || localStorage.getItem('nnw_checker_v1_12_state') || localStorage.getItem('nnw_checker_v1_11_state') || localStorage.getItem('nnw_checker_v1_10_state') || localStorage.getItem('nnw_checker_v1_9_state') || localStorage.getItem('nnw_checker_v1_8_state') ||
+ localStorage.getItem('nnw_checker_v1_19_state') || localStorage.getItem('nnw_checker_v1_18_state') || localStorage.getItem('nnw_checker_v1_17_state') || localStorage.getItem('nnw_checker_v1_16_state') || localStorage.getItem('nnw_checker_v1_15_state') || localStorage.getItem('nnw_checker_v1_14_state') || localStorage.getItem('nnw_checker_v1_13_state') || localStorage.getItem('nnw_checker_v1_12_state') || localStorage.getItem('nnw_checker_v1_11_state') || localStorage.getItem('nnw_checker_v1_10_state') || localStorage.getItem('nnw_checker_v1_9_state') || localStorage.getItem('nnw_checker_v1_8_state') ||
  localStorage.getItem('nnw_checker_v1_7_state') ||
  localStorage.getItem('nnw_checker_v1_6_state');
  if (raw) {
@@ -985,6 +986,22 @@ function switchRelativeLot(step) {
  const nextIdx = idx === -1 ? 0 : (idx + step + list.length) % list.length;
  selectLotFromSheet(list[nextIdx]);
  showToast('Lot aktif: ' + list[nextIdx].Lot_No);
+}
+
+function clearActiveLotForDept() {
+  if (state.dept === 'Woven') {
+    state.activeLotWoven = emptyLotForm(100);
+    state.customLotsWoven = [];
+    state.selectedWovenRolls = [];
+  } else {
+    state.activeLotNonWoven = emptyLotForm(100);
+    state.customLotsNonWoven = [];
+    state.selectedNonWovenRolls = [];
+  }
+  saveLocal();
+  setDept(state.dept);
+  closeLotSheetModal();
+  showToast('Lot aktif dikosongkan');
 }
 
 function openLotSheetModal() {
@@ -1819,12 +1836,22 @@ async function archiveSelectedLot() {
  if (!lot) return showToast('Sila pilih Lot untuk diarkibkan');
  if (!confirm('Pindahkan semua rekod Lot ' + lot + ' ke tab Archive_' + state.dept + '?')) return;
 
- const key = state.dept === 'Woven' ? 'logWoven' : 'logNonWoven';
+ const isWovenArc = state.dept === 'Woven';
+ const key = isWovenArc ? 'logWoven' : 'logNonWoven';
+ const customKeyArc = isWovenArc ? 'customLotsWoven' : 'customLotsNonWoven';
  state[key] = state[key].filter(function(r) {
  const isTarget = strTrim(r.Lot_No).replace(/-AL$/i, '') === lot;
  if (isTarget) setRowExcelCopied(state.dept, r, false);
  return !isTarget;
  });
+ state[customKeyArc] = state[customKeyArc].filter(function(c) {
+ return strTrim(c.Lot_No).replace(/-AL$/i, '') !== lot;
+ });
+ const curActArc = isWovenArc ? state.activeLotWoven : state.activeLotNonWoven;
+ if (strTrim(curActArc.Lot_No).toUpperCase().replace(/-AL$/i, '') === lot) {
+ if (isWovenArc) state.activeLotWoven = emptyLotForm(100);
+ else state.activeLotNonWoven = emptyLotForm(100);
+ }
  saveLocal();
  updateLotHeaderDisplay();
  renderRecords();
@@ -2105,7 +2132,7 @@ function exportBackupJson() {
  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
  const a = document.createElement('a');
  a.href = URL.createObjectURL(blob);
- a.download = 'N&NW_Checker_V1.19_Backup_' + getTodayStr(0).replace(/\//g, '-') + '.json';
+ a.download = 'N&NW_Checker_V1.20_Backup_' + getTodayStr(0).replace(/\//g, '-') + '.json';
  a.click();
 }
 
