@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>N&NW Checker V1.1</title>
+<title>N&NW Checker V1.2</title>
 <style>
   :root {
     --primary: #1d4ed8;
@@ -114,6 +114,8 @@
   th { background: #f8fafc; color: var(--muted); font-weight: 700; }
   .pill { display: inline-block; padding: 2px 7px; border-radius: 99px; font-size: 11px; font-weight: 700; }
   .pill-al { background: #f3e8ff; color: var(--al-color); }
+  .pill-pending { background: #fef3c7; color: #b45309; }
+  .pill-synced { background: #dcfce7; color: #15803d; }
   .bottom-nav {
     position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid #cbd5e1;
     display: grid; grid-template-columns: repeat(3, 1fr); z-index: 50;
@@ -129,6 +131,11 @@
     position: fixed; top: 64px; left: 50%; transform: translateX(-50%);
     background: #0f172a; color: #fff; padding: 9px 16px; border-radius: 99px;
     font-size: 12px; font-weight: 600; z-index: 100; display: none; box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+    max-width: 90%; text-align: center;
+  }
+  .err-banner {
+    background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; padding: 8px 12px;
+    font-size: 12px; border-radius: 8px; margin: 8px 12px 0; display: none;
   }
   #printArea { display: none; }
   @media print {
@@ -146,10 +153,10 @@
 
 <div class="topbar">
   <div>
-    <h1>N&amp;NW Checker <span style="font-size:11px;opacity:0.85;">V1.1</span></h1>
+    <h1>N&amp;NW Checker <span style="font-size:11px;opacity:0.85;">V1.2</span></h1>
     <small id="syncStatusText">Sedia • Local + Google Sheet</small>
   </div>
-  <button class="sync-btn" onclick="pullFromGoogleSheet()">↻ Sync Sheet</button>
+  <button class="sync-btn" onclick="syncTwoWay()">↻ Sync Sheet</button>
 </div>
 
 <div class="dept-bar">
@@ -157,6 +164,7 @@
   <button id="btnDeptNonWoven" class="dept-btn" onclick="setDept('Non-Woven')">NON-WOVEN</button>
 </div>
 
+<div id="errBanner" class="err-banner"></div>
 <div id="toast" class="toast"></div>
 
 <div id="pane-checking" class="tab-pane active container">
@@ -308,6 +316,7 @@
       <table>
         <thead>
           <tr>
+            <th>Status</th>
             <th>Article</th>
             <th>Item_Master</th>
             <th>Description</th>
@@ -397,7 +406,7 @@
 
 <script>
 const DEFAULT_EXEC_URL = 'https://script.google.com/macros/s/AKfycbyv19BOvudws6zBze1jreNX0bSW_AUxCACOaphflGEOLT2YNNQeNq39Icxwd3fdSBHaSw/exec';
-const STORAGE_KEY = 'nnw_checker_v1_1_state';
+const STORAGE_KEY = 'nnw_checker_v1_2_state';
 let state = {
   dept: 'Woven',
   scriptUrl: DEFAULT_EXEC_URL,
@@ -428,7 +437,18 @@ function showToast(msg) {
   t.textContent = msg;
   t.style.display = 'block';
   clearTimeout(window._toastTimer);
-  window._toastTimer = setTimeout(() => { t.style.display = 'none'; }, 2800);
+  window._toastTimer = setTimeout(() => { t.style.display = 'none'; }, 3200);
+}
+
+function showError(msg) {
+  const b = document.getElementById('errBanner');
+  if (!msg) {
+    b.style.display = 'none';
+    b.textContent = '';
+    return;
+  }
+  b.textContent = msg;
+  b.style.display = 'block';
 }
 
 function saveLocal() {
@@ -436,7 +456,7 @@ function saveLocal() {
 }
 
 function loadLocal() {
-  const raw = localStorage.getItem(STORAGE_KEY);
+  const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('nnw_checker_v1_1_state');
   if (raw) {
     try {
       const parsed = JSON.parse(raw);
@@ -446,6 +466,22 @@ function loadLocal() {
   if (!state.scriptUrl) state.scriptUrl = DEFAULT_EXEC_URL;
   document.getElementById('chkDate').value = getTodayStr(0);
   document.getElementById('scriptUrlInput').value = state.scriptUrl;
+}
+
+/* POST helper compatible with Google Apps Script redirects */
+async function postToAppsScript(payloadObj) {
+  const res = await fetch(state.scriptUrl, {
+    method: 'POST',
+    redirect: 'follow',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(payloadObj)
+  });
+  const text = await res.text();
+  try {
+    return JSON.parse(text);
+  } catch (e) {
+    throw new Error('Apps Script memulangkan HTML/Ralat (Semak kebenaran Deploy: Anyone)');
+  }
 }
 
 function setDept(dept) {
@@ -675,7 +711,8 @@ async function submitChecking() {
         MTR: isAl ? alMtr : stdMtr,
         Location: location,
         Date: dateStr,
-        Update: 1
+        Update: 1,
+        _pending: true
       };
     });
     state.logWoven.push(...rows);
@@ -691,26 +728,38 @@ async function submitChecking() {
       MTR: stdMtr,
       Location: location,
       Date: dateStr,
-      Update: 1
+      Update: 1,
+      _pending: true
     }));
     state.logNonWoven.push(...rows);
   }
 
   clearCurrentSelection();
   saveLocal();
-  showToast(`Disimpan ${rows.length} baris (${state.dept})`);
+  renderRecords();
 
   if (state.scriptUrl) {
     try {
+      showError('');
       document.getElementById('syncStatusText').textContent = 'Menghantar ke Google Sheet...';
-      await fetch(state.scriptUrl, {
-        method: 'POST',
-        body: JSON.stringify({ action: 'appendLogs', dept: state.dept, rows })
-      });
-      document.getElementById('syncStatusText').textContent = 'Synced • ' + new Date().toLocaleTimeString();
+      const resp = await postToAppsScript({ action: 'appendLogs', dept: state.dept, rows });
+      if (resp && resp.status === 'success') {
+        const key = state.dept === 'Woven' ? 'logWoven' : 'logNonWoven';
+        state[key].forEach(item => { delete item._pending; });
+        saveLocal();
+        renderRecords();
+        document.getElementById('syncStatusText').textContent = 'Synced • ' + new Date().toLocaleTimeString();
+        showToast(`Berjaya hantar ${rows.length} baris ke Sheet`);
+      } else {
+        throw new Error((resp && resp.message) || 'Ralat dari Apps Script');
+      }
     } catch (e) {
-      document.getElementById('syncStatusText').textContent = 'Offline (Disimpan Local)';
+      document.getElementById('syncStatusText').textContent = 'Pending Sync (Disimpan Local)';
+      showError('Gagal hantar terus ke Sheet: ' + e.message + '. Data disimpan selamat di telefon — tekan Sync Sheet untuk cuba semula.');
+      showToast('Disimpan Local (Pending Sync)');
     }
+  } else {
+    showToast(`Disimpan ${rows.length} baris di telefon`);
   }
 }
 
@@ -743,8 +792,13 @@ function renderRecords() {
     if (baseLot) lotSet.add(baseLot);
 
     const isAl = /-AL$/i.test(String(r.Lot_No || ''));
+    const statusPill = r._pending
+      ? `<span class="pill pill-pending">Pending</span>`
+      : `<span class="pill pill-synced">Sheet</span>`;
+
     const tr = document.createElement('tr');
     tr.innerHTML = `
+      <td>${statusPill}</td>
       <td>${r.Article || ''}</td>
       <td>${r.Item_Master || ''}</td>
       <td>${r.Item_Description || ''}</td>
@@ -807,10 +861,7 @@ async function deleteRecord(lot, roll, dateStr) {
 
   if (state.scriptUrl) {
     try {
-      await fetch(state.scriptUrl, {
-        method: 'POST',
-        body: JSON.stringify({ action: 'deleteLogRow', dept: state.dept, Lot_No: lot, Roll: roll, Date: dateStr })
-      });
+      await postToAppsScript({ action: 'deleteLogRow', dept: state.dept, Lot_No: lot, Roll: roll, Date: dateStr });
     } catch (e) {}
   }
 }
@@ -829,14 +880,11 @@ async function archiveSelectedLot() {
 
   if (state.scriptUrl) {
     try {
-      await fetch(state.scriptUrl, {
-        method: 'POST',
-        body: JSON.stringify({
-          action: 'archiveLot',
-          dept: state.dept,
-          lots: [lot],
-          archivedDate: getTodayStr(0)
-        })
+      await postToAppsScript({
+        action: 'archiveLot',
+        dept: state.dept,
+        lots: [lot],
+        archivedDate: getTodayStr(0)
       });
     } catch (e) {}
   }
@@ -961,12 +1009,15 @@ async function syncMasterToSheet() {
   if (!state.scriptUrl) return showToast('Sila tetapkan URL Apps Script dahulu');
   const items = state.dept === 'Woven' ? state.masterWoven : state.masterNonWoven;
   try {
-    await fetch(state.scriptUrl, {
-      method: 'POST',
-      body: JSON.stringify({ action: 'saveMaster', dept: state.dept, items })
-    });
-    showToast(`Master_${state.dept} berjaya disimpan ke Sheet`);
+    showError('');
+    const resp = await postToAppsScript({ action: 'saveMaster', dept: state.dept, items });
+    if (resp && resp.status === 'success') {
+      showToast(`Master_${state.dept} berjaya disimpan ke Sheet`);
+    } else {
+      throw new Error((resp && resp.message) || 'Ralat simpan Master');
+    }
   } catch (e) {
+    showError('Gagal simpan Master ke Sheet: ' + e.message);
     showToast('Gagal sync Master');
   }
 }
@@ -975,28 +1026,67 @@ function saveScriptUrl() {
   state.scriptUrl = document.getElementById('scriptUrlInput').value.trim() || DEFAULT_EXEC_URL;
   saveLocal();
   showToast('URL Apps Script disimpan');
-  pullFromGoogleSheet();
+  syncTwoWay();
 }
 
-async function pullFromGoogleSheet() {
+/* TWO-WAY SAFE SYNC: Tolak rekod pending dahulu, baru tarik & gabung (tidak pernah padam data local yang belum masuk Sheet) */
+async function syncTwoWay() {
   if (!state.scriptUrl) return showToast('Masukkan URL Apps Script di Tab 3');
   try {
-    document.getElementById('syncStatusText').textContent = 'Menarik data dari Google Sheet...';
-    const res = await fetch(state.scriptUrl);
-    const data = await res.json();
+    showError('');
+    document.getElementById('syncStatusText').textContent = 'Menyegerakkan data...';
+
+    // 1. Hantar mana-mana rekod local yang berstatus _pending dahulu
+    const pendingWoven = state.logWoven.filter(r => r._pending);
+    if (pendingWoven.length > 0) {
+      const r1 = await postToAppsScript({ action: 'appendLogs', dept: 'Woven', rows: pendingWoven });
+      if (r1 && r1.status === 'success') {
+        state.logWoven.forEach(r => { delete r._pending; });
+      }
+    }
+    const pendingNW = state.logNonWoven.filter(r => r._pending);
+    if (pendingNW.length > 0) {
+      const r2 = await postToAppsScript({ action: 'appendLogs', dept: 'Non-Woven', rows: pendingNW });
+      if (r2 && r2.status === 'success') {
+        state.logNonWoven.forEach(r => { delete r._pending; });
+      }
+    }
+
+    // 2. Tarik data terkini dari Google Sheet
+    const res = await fetch(state.scriptUrl, { redirect: 'follow' });
+    const text = await res.text();
+    let data;
+    try {
+      data = JSON.parse(text);
+    } catch (parseErr) {
+      throw new Error('URL Apps Script tidak memulangkan JSON. Pastikan Deploy > Web app > Who has access: Anyone.');
+    }
+
     if (data.status === 'success') {
-      state.logWoven = data.logWoven || [];
-      state.logNonWoven = data.logNonWoven || [];
-      state.masterWoven = data.masterWoven || [];
-      state.masterNonWoven = data.masterNonWoven || [];
+      const stillPendingW = state.logWoven.filter(r => r._pending);
+      const stillPendingNW = state.logNonWoven.filter(r => r._pending);
+
+      state.logWoven = [...(data.logWoven || []), ...stillPendingW];
+      state.logNonWoven = [...(data.logNonWoven || []), ...stillPendingNW];
+
+      if (Array.isArray(data.masterWoven) && data.masterWoven.length > 0) {
+        state.masterWoven = data.masterWoven;
+      }
+      if (Array.isArray(data.masterNonWoven) && data.masterNonWoven.length > 0) {
+        state.masterNonWoven = data.masterNonWoven;
+      }
+
       saveLocal();
       setDept(state.dept);
       document.getElementById('syncStatusText').textContent = 'Synced • ' + new Date().toLocaleTimeString();
-      showToast('Data berjaya disegerakkan');
+      showToast('Sync berjaya!');
+    } else {
+      throw new Error(data.message || 'Ralat tidak diketahui dari Google Sheet');
     }
   } catch (e) {
-    document.getElementById('syncStatusText').textContent = 'Gagal sambung Sheet';
-    showToast('Gagal tarik data dari Sheet');
+    document.getElementById('syncStatusText').textContent = 'Ralat Sync (Data Local Selamat)';
+    showError('Ralat Sync: ' + e.message);
+    showToast('Sync gagal — semak mesej ralat merah');
   }
 }
 
@@ -1004,7 +1094,7 @@ function exportBackupJson() {
   const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `N&NW_Checker_V1.1_Backup_${getTodayStr(0).replace(/\//g, '-')}.json`;
+  a.download = `N&NW_Checker_V1.2_Backup_${getTodayStr(0).replace(/\//g, '-')}.json`;
   a.click();
 }
 
@@ -1028,7 +1118,7 @@ function importBackupJson(ev) {
 
 loadLocal();
 setDept(state.dept);
-if (state.scriptUrl) pullFromGoogleSheet();
+if (state.scriptUrl) syncTwoWay();
 </script>
 </body>
 </html>
