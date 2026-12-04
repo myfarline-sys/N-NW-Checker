@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>N&amp;NW Checker V1.4</title>
+<title>N&NW Checker V1.5</title>
 <style>
   :root {
     --primary: #1d4ed8;
@@ -71,6 +71,54 @@
     font-size: 14px; background: #fff; color: var(--text);
   }
   input:focus, select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary-light); }
+
+  /* Compact Lot Header Card (Gambar 2 style) */
+  .lot-summary-top {
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;
+  }
+  .lot-pills-row {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 6px;
+  }
+  .article-pill-btn {
+    background: var(--primary); color: #fff; border: none; border-radius: 99px;
+    padding: 6px 12px; font-size: 13px; font-weight: 800; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 5px;
+  }
+  .lot-pill-badge {
+    background: #f8fafc; border: 1px solid var(--border); color: var(--text);
+    border-radius: 99px; padding: 5px 12px; font-size: 13px; font-weight: 700;
+  }
+  .lot-meta-line1 {
+    font-size: 13px; font-weight: 800; color: var(--text); letter-spacing: 0.2px;
+  }
+  .lot-meta-line2 {
+    font-size: 12px; color: var(--muted); margin-top: 2px;
+  }
+  .lot-chips-row {
+    display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px;
+  }
+  .info-chip {
+    background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 99px;
+    padding: 4px 10px; font-size: 12px; font-weight: 600; color: var(--text);
+  }
+  .lot-actions-col {
+    display: flex; flex-direction: column; gap: 6px; align-items: flex-end; flex-shrink: 0;
+  }
+  .edit-lot-btn {
+    background: #fff; border: 1px solid var(--border); color: var(--text);
+    border-radius: 99px; padding: 6px 12px; font-size: 12px; font-weight: 700;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+  }
+  .date-chip-input {
+    width: 102px; padding: 5px 8px; font-size: 11px; font-weight: 700;
+    text-align: center; border-radius: 99px; background: var(--primary-light);
+    border: 1px solid var(--primary-border); color: var(--primary);
+  }
+  .lot-edit-drawer {
+    margin-top: 10px; padding-top: 10px; border-top: 1px dashed #cbd5e1;
+  }
+
+  /* Woven Roll Grid 001-050 */
   .roll-grid {
     display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 8px;
   }
@@ -169,7 +217,7 @@
 
 <div class="topbar">
   <div>
-    <h1>N&amp;NW Checker <span style="font-size:11px;opacity:0.85;">V1.4</span></h1>
+    <h1>N&amp;NW Checker <span style="font-size:11px;opacity:0.85;">V1.5</span></h1>
     <small id="syncStatusText">Sedia • Local + Google Sheet</small>
   </div>
   <button class="sync-btn" type="button" onclick="syncTwoWay()">↻ Sync Sheet</button>
@@ -184,56 +232,82 @@
 <div id="toast" class="toast"></div>
 
 <div id="pane-checking" class="tab-pane active container">
+  <!-- COMPACT HEADER CARD (GAMBAR 2 STYLE) -->
   <div class="card">
-    <div class="card-title">
-      <span id="checkingHeaderTitle">Maklumat Lot — WOVEN</span>
-      <input type="text" id="chkDate" style="width:115px;padding:5px 8px;font-size:12px;text-align:center;" placeholder="DD/MM/YYYY">
-    </div>
+    <div class="lot-summary-top">
+      <div style="flex:1;min-width:0;">
+        <div class="lot-pills-row">
+          <button type="button" class="article-pill-btn" onclick="toggleLotEditDrawer(true)">
+            <span id="dispArticle">PILIH LOT</span> <span>✏️</span>
+          </button>
+          <span class="lot-pill-badge" id="dispLotNo">Tiada Lot</span>
+        </div>
+        <div class="lot-meta-line1" id="dispMetaLine1">-</div>
+        <div class="lot-meta-line2" id="dispMetaLine2">Tekan Edit Lot untuk pilih Master / isi maklumat</div>
+        <div class="lot-chips-row">
+          <span class="info-chip">MTR: <b id="dispMtr">100</b></span>
+          <span class="info-chip">Location: <b id="dispLocation">-</b></span>
+        </div>
+      </div>
 
-    <div class="grid-2" style="margin-bottom:8px;">
-      <div>
-        <label>Pilih dari Master (Pilihan)</label>
-        <select id="masterSelect" onchange="applyMasterSelection()">
-          <option value="">-- Pilih Item / Lot Master --</option>
-        </select>
-      </div>
-      <div>
-        <label>Lot No *</label>
-        <input type="text" id="chkLot" placeholder="Cth: T123456" oninput="onLotInputChange()">
-      </div>
-    </div>
-
-    <div class="grid-3" style="margin-bottom:8px;">
-      <div>
-        <label>Article</label>
-        <input type="text" id="chkArticle" placeholder="Article">
-      </div>
-      <div>
-        <label>Item Master</label>
-        <input type="text" id="chkItemMaster" placeholder="Kod Item">
-      </div>
-      <div>
-        <label>Width</label>
-        <input type="text" id="chkWidth" placeholder="Cth: 4.5m">
+      <div class="lot-actions-col">
+        <button type="button" id="btnToggleLotEdit" class="edit-lot-btn" onclick="toggleLotEditDrawer()">
+          ✏️ Edit Lot
+        </button>
+        <input type="text" id="chkDate" class="date-chip-input" placeholder="DD/MM/YYYY">
       </div>
     </div>
 
-    <div class="grid-3">
-      <div>
-        <label>Item Description</label>
-        <input type="text" id="chkDesc" placeholder="Deskripsi">
+    <!-- COLLAPSIBLE LOT EDIT FORM -->
+    <div id="lotEditDrawer" class="lot-edit-drawer">
+      <div class="grid-2" style="margin-bottom:8px;">
+        <div>
+          <label>Pilih dari Master (Pilihan)</label>
+          <select id="masterSelect" onchange="applyMasterSelection()">
+            <option value="">-- Pilih Item / Lot Master --</option>
+          </select>
+        </div>
+        <div>
+          <label>Lot No *</label>
+          <input type="text" id="chkLot" placeholder="Cth: V000001" oninput="onLotInputChange()">
+        </div>
       </div>
-      <div>
-        <label>MTR Standard *</label>
-        <input type="number" id="chkMtr" value="100" placeholder="100" oninput="updateSummary()">
+
+      <div class="grid-3" style="margin-bottom:8px;">
+        <div>
+          <label>Article</label>
+          <input type="text" id="chkArticle" placeholder="Cth: PET20050" oninput="updateLotHeaderDisplay()">
+        </div>
+        <div>
+          <label>Item Master</label>
+          <input type="text" id="chkItemMaster" placeholder="Kod Item" oninput="updateLotHeaderDisplay()">
+        </div>
+        <div>
+          <label>Width</label>
+          <input type="text" id="chkWidth" placeholder="Cth: 5.0" oninput="updateLotHeaderDisplay()">
+        </div>
       </div>
-      <div>
-        <label>Location</label>
-        <input type="text" id="chkLocation" placeholder="Bay / Rack">
+
+      <div class="grid-3" style="margin-bottom:8px;">
+        <div>
+          <label>Item Description</label>
+          <input type="text" id="chkDesc" placeholder="Deskripsi" oninput="updateLotHeaderDisplay()">
+        </div>
+        <div>
+          <label>MTR Standard *</label>
+          <input type="number" id="chkMtr" value="100" placeholder="100" oninput="updateSummary(); updateLotHeaderDisplay();">
+        </div>
+        <div>
+          <label>Location</label>
+          <input type="text" id="chkLocation" placeholder="WH2 / Bay" oninput="updateLotHeaderDisplay()">
+        </div>
       </div>
+
+      <button type="button" class="btn btn-primary btn-sm" onclick="toggleLotEditDrawer(false)">✓ Selesai &amp; Tutup Borang Lot</button>
     </div>
   </div>
 
+  <!-- WOVEN ROLL PICKER -->
   <div id="wovenPickerCard" class="card">
     <div class="card-title">
       <span>Pilih Roll Woven (001 – <span id="lblMaxWoven">030</span>)</span>
@@ -264,11 +338,13 @@
     <div id="wovenRollGrid" class="roll-grid"></div>
 
     <div class="legend-bar">
-      <span><i class="legend-dot" style="background:#fefce8;border:1px solid #facc15;"></i>Sudah di Sheet (Belum Excel — Belum Lock)</span>
+      <span><i class="legend-dot" style="background:#fefce8;border:1px solid #facc15;"></i>Sudah di Sheet (Belum Excel)</span>
       <span><i class="legend-dot" style="background:#e2e8f0;border:1px solid #cbd5e1;"></i>Sudah Copy Excel (Locked)</span>
+      <span><i class="legend-dot" style="background:#7c3aed;"></i>Roll Akhir (-AL)</span>
     </div>
   </div>
 
+  <!-- NON-WOVEN ROLL PICKER -->
   <div id="nonWovenPickerCard" class="card" style="display:none;">
     <div class="card-title">
       <span>Input Roll Non-Woven (1000++ Support)</span>
@@ -295,6 +371,7 @@
     <div id="nwChipContainer" class="chip-wrap"></div>
   </div>
 
+  <!-- SUBMIT BAR -->
   <div class="card">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
       <div>
@@ -307,6 +384,7 @@
   </div>
 </div>
 
+<!-- TAB 2: RECORDS -->
 <div id="pane-records" class="tab-pane container">
   <div class="card">
     <div class="card-title">
@@ -359,6 +437,7 @@
   </div>
 </div>
 
+<!-- TAB 3: MASTER & SYNC -->
 <div id="pane-master" class="tab-pane container">
   <div class="card">
     <div class="card-title">
@@ -375,7 +454,7 @@
     </div>
     <div class="grid-2" style="margin-bottom:6px;">
       <input type="text" id="mLotNo" placeholder="Lot_No">
-      <input type="text" id="mWidth" placeholder="Width (cth: 4.5m)">
+      <input type="text" id="mWidth" placeholder="Width (cth: 5.0)">
     </div>
     <div class="grid-2" style="margin-bottom:8px;">
       <input type="number" id="mMtr" placeholder="MTR Standard (cth: 100)">
@@ -429,12 +508,13 @@
 
 <script>
 const DEFAULT_EXEC_URL = 'https://script.google.com/macros/s/AKfycbyv19BOvudws6zBze1jreNX0bSW_AUxCACOaphflGEOLT2YNNQeNq39Icxwd3fdSBHaSw/exec';
-const STORAGE_KEY = 'nnw_checker_v1_4_state';
+const STORAGE_KEY = 'nnw_checker_v1_5_state';
 const TAB_CHAR = String.fromCharCode(9);
 const NEWLINE_CHAR = String.fromCharCode(10);
 
 let isSubmitting = false;
 let isSyncing = false;
+let isLotDrawerOpen = true;
 
 let state = {
   dept: 'Woven',
@@ -517,9 +597,9 @@ function saveLocal() {
 function loadLocal() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY) ||
+                localStorage.getItem('nnw_checker_v1_4_state') ||
                 localStorage.getItem('nnw_checker_v1_3_state') ||
-                localStorage.getItem('nnw_checker_v1_2_state') ||
-                localStorage.getItem('nnw_checker_v1_1_state');
+                localStorage.getItem('nnw_checker_v1_2_state');
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed && typeof parsed === 'object') {
@@ -538,6 +618,37 @@ function loadLocal() {
   if (!state.scriptUrl) state.scriptUrl = DEFAULT_EXEC_URL;
   document.getElementById('chkDate').value = getTodayStr(0);
   document.getElementById('scriptUrlInput').value = state.scriptUrl;
+}
+
+/* COMPACT LOT CARD CONTROLS */
+function toggleLotEditDrawer(forceOpen) {
+  if (typeof forceOpen === 'boolean') isLotDrawerOpen = forceOpen;
+  else isLotDrawerOpen = !isLotDrawerOpen;
+
+  const drawer = document.getElementById('lotEditDrawer');
+  const btn = document.getElementById('btnToggleLotEdit');
+  drawer.style.display = isLotDrawerOpen ? 'block' : 'none';
+  btn.textContent = isLotDrawerOpen ? '▲ Tutup' : '✏️ Edit Lot';
+  updateLotHeaderDisplay();
+}
+
+function updateLotHeaderDisplay() {
+  const lot = document.getElementById('chkLot').value.trim();
+  const article = document.getElementById('chkArticle').value.trim();
+  const itemMaster = document.getElementById('chkItemMaster').value.trim();
+  const width = document.getElementById('chkWidth').value.trim();
+  const desc = document.getElementById('chkDesc').value.trim();
+  const mtr = document.getElementById('chkMtr').value.trim() || '100';
+  const loc = document.getElementById('chkLocation').value.trim();
+
+  document.getElementById('dispArticle').textContent = article || state.dept.toUpperCase();
+  document.getElementById('dispLotNo').textContent = lot || 'Tiada Lot';
+
+  const line1Parts = [itemMaster, width ? ('W: ' + width) : '', mtr ? (mtr + 'm') : ''].filter(Boolean);
+  document.getElementById('dispMetaLine1').textContent = line1Parts.length > 0 ? line1Parts.join(' • ') : '-';
+  document.getElementById('dispMetaLine2').textContent = desc || 'Tekan Edit Lot untuk pilih Master / isi maklumat';
+  document.getElementById('dispMtr').textContent = mtr;
+  document.getElementById('dispLocation').textContent = loc || '-';
 }
 
 async function fetchWithTimeout(url, options, timeoutMs) {
@@ -573,7 +684,6 @@ function setDept(dept) {
   document.getElementById('btnDeptWoven').className = 'dept-btn' + (dept === 'Woven' ? ' active-woven' : '');
   document.getElementById('btnDeptNonWoven').className = 'dept-btn' + (dept === 'Non-Woven' ? ' active-nonwoven' : '');
 
-  document.getElementById('checkingHeaderTitle').textContent = 'Maklumat Lot — ' + dept.toUpperCase();
   document.getElementById('recDeptTitle').textContent = dept.toUpperCase();
   document.getElementById('masterDeptTitle').textContent = dept.toUpperCase();
 
@@ -581,6 +691,7 @@ function setDept(dept) {
   document.getElementById('nonWovenPickerCard').style.display = dept === 'Non-Woven' ? 'block' : 'none';
 
   populateMasterDropdown();
+  updateLotHeaderDisplay();
   if (dept === 'Woven') renderWovenGrid();
   else renderNonWovenChips();
 
@@ -627,11 +738,14 @@ function applyMasterSelection() {
   document.getElementById('chkMtr').value = it.MTR || 100;
   document.getElementById('chkLocation').value = it.Location || '';
   onLotInputChange();
+  // Auto-tutup borang supaya skrin terus kemas seperti Gambar 2
+  toggleLotEditDrawer(false);
 }
 
 function onLotInputChange() {
   const lot = document.getElementById('chkLot').value.trim();
   document.getElementById('previewAlLot').textContent = lot ? (lot + '-AL') : 'Lot-AL';
+  updateLotHeaderDisplay();
   if (state.dept === 'Woven') renderWovenGrid();
 }
 
@@ -644,12 +758,17 @@ function adjustWovenMax(delta) {
 function getWovenRollStatesForLot(lot) {
   const locked = new Set();
   const savedUnlocked = new Set();
-  if (!lot) return { locked: locked, savedUnlocked: savedUnlocked };
+  const alRolls = new Set();
+  if (!lot) return { locked: locked, savedUnlocked: savedUnlocked, alRolls: alRolls };
   const cleanLot = lot.trim().toUpperCase().replace(/-AL$/i, '');
   state.logWoven.forEach(function(r) {
-    const rLot = String(r.Lot_No || '').trim().toUpperCase().replace(/-AL$/i, '');
+    const rawLot = String(r.Lot_No || '').trim().toUpperCase();
+    const rLot = rawLot.replace(/-AL$/i, '');
     if (rLot === cleanLot) {
       const code = pad3(Number(r.Roll) || r.Roll);
+      if (/-AL$/i.test(rawLot)) {
+        alRolls.add(code);
+      }
       if (isRowExcelCopied('Woven', r)) {
         locked.add(code);
       } else {
@@ -657,7 +776,7 @@ function getWovenRollStatesForLot(lot) {
       }
     }
   });
-  return { locked: locked, savedUnlocked: savedUnlocked };
+  return { locked: locked, savedUnlocked: savedUnlocked, alRolls: alRolls };
 }
 
 function renderWovenGrid() {
@@ -666,6 +785,7 @@ function renderWovenGrid() {
   const states = getWovenRollStatesForLot(lot);
   const lockedSet = states.locked;
   const savedSet = states.savedUnlocked;
+  const savedAlSet = states.alRolls;
 
   const alSel = document.getElementById('wovenAlRoll');
   const prevAl = alSel.value;
@@ -687,7 +807,7 @@ function renderWovenGrid() {
     const isLocked = lockedSet.has(code);
     const isSavedUnlocked = !isLocked && savedSet.has(code);
     const isSelected = state.selectedWovenRolls.includes(code);
-    const isAl = activeAl === code;
+    const isAl = (activeAl === code) || savedAlSet.has(code);
 
     let cls = 'roll-box';
     if (isLocked) cls += ' locked';
@@ -803,7 +923,10 @@ function updateSummary() {
 async function submitChecking() {
   if (isSubmitting) return;
   const lot = document.getElementById('chkLot').value.trim();
-  if (!lot) return showToast('Sila isi Lot No terlebih dahulu');
+  if (!lot) {
+    toggleLotEditDrawer(true);
+    return showToast('Sila isi Lot No terlebih dahulu');
+  }
 
   const article = document.getElementById('chkArticle').value.trim();
   const itemMaster = document.getElementById('chkItemMaster').value.trim();
@@ -1321,7 +1444,7 @@ function exportBackupJson() {
   const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = 'N&NW_Checker_V1.4_Backup_' + getTodayStr(0).replace(/\//g, '-') + '.json';
+  a.download = 'N&NW_Checker_V1.5_Backup_' + getTodayStr(0).replace(/\//g, '-') + '.json';
   a.click();
 }
 
@@ -1346,6 +1469,10 @@ function importBackupJson(ev) {
 
 loadLocal();
 setDept(state.dept);
+// Jika sudah ada Lot diisi, buka terus dalam mod ringkas (tutup borang edit)
+if (document.getElementById('chkLot').value.trim()) {
+  toggleLotEditDrawer(false);
+}
 </script>
 </body>
 </html>
