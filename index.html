@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>N&NW Checker V1.21</title>
+<title>N&NW Checker V1.22</title>
 <style>
  :root {
  --primary: #1d4ed8;
@@ -293,7 +293,7 @@
 
 <div class="topbar">
  <div>
- <h1>N&amp;NW Checker <span style="font-size:11px;opacity:0.85;">V1.21</span></h1>
+ <h1>N&amp;NW Checker <span style="font-size:11px;opacity:0.85;">V1.22</span></h1>
  <small id="syncStatusText">Sedia • Auto-Sync Google Sheet</small>
  </div>
  <div style="display:flex;gap:6px;">
@@ -316,7 +316,7 @@
  <div style="flex:1;min-width:0;">
  <div class="lot-pills-row">
  <button type="button" class="article-pill-btn" onclick="openEditActiveLotModal()">
- <span id="dispArticle">WOVEN</span> <span>✏️</span>
+ <span id="dispArticle">-</span> <span>✏️</span>
  </button>
  <button type="button" class="lot-pill-btn mono" onclick="openLotSheetModal()">
  <span id="dispLotNo">Pilih Lot ▾</span>
@@ -325,7 +325,7 @@
  <div class="lot-meta-line1 mono" id="dispMetaLine1">-</div>
  <div class="lot-meta-line2" id="dispMetaLine2">Tap Lot di bawah atau + Lot untuk pilih Lot</div>
  <div class="lot-chips-row">
- <span class="info-chip mono">MTR: <b id="dispMtr">100</b></span>
+ <span class="info-chip mono">MTR: <b id="dispMtr">-</b></span>
  <span class="info-chip mono">Location: <b id="dispLocation">-</b></span>
  <span class="info-chip-sheet mono" id="dispSyncedChip">Sheet: <b id="dispSyncedCount">0</b> Roll</span>
  <span class="info-chip-draft mono hidden" id="dispDraftChip">Draf: <b id="dispDraftCount">0</b></span>
@@ -632,7 +632,7 @@
 
 <script>
 const DEFAULT_EXEC_URL = 'https://script.google.com/macros/s/AKfycbyv19BOvudws6zBze1jreNX0bSW_AUxCACOaphflGEOLT2YNNQeNq39Icxwd3fdSBHaSw/exec';
-const STORAGE_KEY = 'nnw_checker_v1_21_state';
+const STORAGE_KEY = 'nnw_checker_v1_22_state';
 const TAB_CHAR = String.fromCharCode(9);
 const NEWLINE_CHAR = String.fromCharCode(10);
 
@@ -827,7 +827,7 @@ function saveLocal() {
 function loadLocal() {
  try {
  const raw = localStorage.getItem(STORAGE_KEY) ||
- localStorage.getItem('nnw_checker_v1_20_state') ||
+ localStorage.getItem('nnw_checker_v1_21_state') || localStorage.getItem('nnw_checker_v1_20_state') ||
  localStorage.getItem('nnw_checker_v1_19_state');
  if (raw) {
  const parsed = JSON.parse(raw);
@@ -954,13 +954,14 @@ function updateLotHeaderDisplay() {
  const itemMaster = strTrim(it.Item_Master);
  const width = strTrim(it.Width);
  const desc = strTrim(it.Item_Description);
- const mtr = it.MTR || 100;
+ const hasLot = Boolean(lot || article || itemMaster || width || desc || strTrim(it.Location));
+ const mtr = hasLot ? (it.MTR || 100) : '-';
  const loc = strTrim(it.Location);
 
- document.getElementById('dispArticle').textContent = article || state.dept.toUpperCase();
+ document.getElementById('dispArticle').textContent = article || '-';
  document.getElementById('dispLotNo').textContent = lot ? (lot + ' ▾') : 'Pilih Lot ▾';
 
- const line1Parts = [itemMaster, width ? ('W: ' + width) : '', mtr ? (mtr + 'm') : ''].filter(Boolean);
+ const line1Parts = [itemMaster, width ? ('W: ' + width) : '', hasLot ? (mtr + 'm') : ''].filter(Boolean);
  document.getElementById('dispMetaLine1').textContent = line1Parts.length > 0 ? line1Parts.join(' • ') : '-';
  document.getElementById('dispMetaLine2').textContent = desc || 'Tap Lot di bawah atau + Lot untuk pilih Lot';
  document.getElementById('dispMtr').textContent = mtr;
@@ -1273,7 +1274,16 @@ function setDept(dept) {
  document.getElementById('wovenPickerCard').style.display = dept === 'Woven' ? 'block' : 'none';
  document.getElementById('nonWovenPickerCard').style.display = dept === 'Non-Woven' ? 'block' : 'none';
 
- if (!getActiveLotObj().Lot_No) {
+ const activeNow = getActiveLotObj();
+ const hasActiveData = Boolean(
+ strTrim(activeNow.Lot_No) ||
+ strTrim(activeNow.Article) ||
+ strTrim(activeNow.Item_Master) ||
+ strTrim(activeNow.Width) ||
+ strTrim(activeNow.Item_Description) ||
+ strTrim(activeNow.Location)
+ );
+ if (!hasActiveData) {
  const list = getCombinedLotOptionsForDept();
  if (list.length > 0) {
  setActiveLotObj({
@@ -2188,7 +2198,7 @@ function exportBackupJson() {
  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
  const a = document.createElement('a');
  a.href = URL.createObjectURL(blob);
- a.download = 'N&NW_Checker_V1.21_Backup_' + getTodayStr(0).replace(/\//g, '-') + '.json';
+ a.download = 'N&NW_Checker_V1.22_Backup_' + getTodayStr(0).replace(/\//g, '-') + '.json';
  a.click();
 }
 
