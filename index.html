@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>N&NW Checker V1.24</title>
+<title>N&NW Checker V1.25</title>
 <style>
  :root {
  --primary: #1d4ed8;
@@ -298,7 +298,7 @@
 
 <div class="topbar">
  <div>
- <h1>N&amp;NW Checker <span style="font-size:11px;opacity:0.85;">V1.24</span></h1>
+ <h1>N&amp;NW Checker <span style="font-size:11px;opacity:0.85;">V1.25</span></h1>
  <small id="syncStatusText">Sedia • Auto-Sync Google Sheet</small>
  </div>
  <div style="display:flex;gap:6px;">
@@ -379,8 +379,7 @@
 
  <div class="legend-bar">
  <span><i class="legend-dot" style="background:#1d4ed8;"></i>Draf Dipilih (Selamat Refresh)</span>
- <span><i class="legend-dot" style="background:#fefce8;border:1px solid #facc15;"></i>Sudah di Sheet</span>
- <span><i class="legend-dot" style="background:#e2e8f0;border:1px solid #cbd5e1;"></i>Locked (Excel)</span>
+ <span><i class="legend-dot" style="background:#e2e8f0;border:1px solid #cbd5e1;"></i>Sudah Disemak (Dikunci)</span>
  </div>
  </div>
 
@@ -638,7 +637,7 @@
 
 <script>
 const DEFAULT_EXEC_URL = 'https://script.google.com/macros/s/AKfycbyv19BOvudws6zBze1jreNX0bSW_AUxCACOaphflGEOLT2YNNQeNq39Icxwd3fdSBHaSw/exec';
-const STORAGE_KEY = 'nnw_checker_v1_24_state';
+const STORAGE_KEY = 'nnw_checker_v1_25_state';
 const TAB_CHAR = String.fromCharCode(9);
 const NEWLINE_CHAR = String.fromCharCode(10);
 
@@ -761,6 +760,7 @@ function restoreDraftForActiveLot() {
  } else {
  state.selectedNonWovenRolls = (draft && Array.isArray(draft.rolls)) ? draft.rolls.map(formatRollCode) : [];
  }
+ stripAlreadyCheckedFromDrafts();
 }
 
 function getRowKey(dept, r) {
@@ -843,7 +843,7 @@ function saveLocal() {
 function loadLocal() {
  try {
  const raw = localStorage.getItem(STORAGE_KEY) ||
- localStorage.getItem('nnw_checker_v1_23_state') || localStorage.getItem('nnw_checker_v1_22_state') || localStorage.getItem('nnw_checker_v1_21_state') || localStorage.getItem('nnw_checker_v1_20_state') ||
+ localStorage.getItem('nnw_checker_v1_24_state') || localStorage.getItem('nnw_checker_v1_23_state') || localStorage.getItem('nnw_checker_v1_22_state') || localStorage.getItem('nnw_checker_v1_21_state') || localStorage.getItem('nnw_checker_v1_20_state') ||
  localStorage.getItem('nnw_checker_v1_19_state');
  if (raw) {
  const parsed = JSON.parse(raw);
@@ -1367,11 +1367,7 @@ function getWovenRollStatesForLot(lot) {
  if (/-AL$/i.test(rawLot)) {
  alRolls.add(code);
  }
- if (isRowExcelCopied('Woven', r)) {
  locked.add(code);
- } else {
- savedUnlocked.add(code);
- }
  }
  });
  return { locked: locked, savedUnlocked: savedUnlocked, alRolls: alRolls };
@@ -1442,6 +1438,12 @@ function renderWovenGrid() {
 }
 
 function toggleWovenRoll(code) {
+ const lot = strTrim(getActiveLotObj().Lot_No);
+ const states = getWovenRollStatesForLot(lot);
+ if (states.locked.has(code)) {
+ showToast('Roll ' + code + ' sudah disemak & dikunci');
+ return;
+ }
  const idx = state.selectedWovenRolls.indexOf(code);
  if (idx >= 0) state.selectedWovenRolls.splice(idx, 1);
  else state.selectedWovenRolls.push(code);
@@ -1451,13 +1453,50 @@ function toggleWovenRoll(code) {
  renderWovenGrid();
 }
 
+function getCheckedRollSetForLot(dept, lotNo) {
+ const set = new Set();
+ const cleanLot = strTrim(lotNo).toUpperCase().replace(/-AL$/i, '');
+ if (!cleanLot) return set;
+ const list = dept === 'Woven' ? state.logWoven : state.logNonWoven;
+ (list || []).forEach(function(r) {
+ const rLot = strTrim(r.Lot_No).toUpperCase().replace(/-AL$/i, '');
+ if (rLot === cleanLot) {
+ const code = formatRollCode(r.Roll);
+ if (code) set.add(code);
+ }
+ });
+ return set;
+}
+
+function stripAlreadyCheckedFromDrafts() {
+ const wChecked = getCheckedRollSetForLot('Woven', getActiveLotObj().Lot_No);
+ if (state.dept === 'Woven' && wChecked.size > 0) {
+ state.selectedWovenRolls = state.selectedWovenRolls.filter(function(c) { return !wChecked.has(formatRollCode(c)); });
+ }
+ const nwChecked = getCheckedRollSetForLot('Non-Woven', getActiveLotObj().Lot_No);
+ if (state.dept === 'Non-Woven' && nwChecked.size > 0) {
+ state.selectedNonWovenRolls = state.selectedNonWovenRolls.filter(function(c) { return !nwChecked.has(formatRollCode(c)); });
+ }
+}
+
 function addNonWovenRange() {
  const s = parseInt(document.getElementById('nwRangeStart').value, 10);
  const e = parseInt(document.getElementById('nwRangeEnd').value, 10);
  if (isNaN(s) || isNaN(e) || e < s) return showToast('Julat roll tidak sah');
  if (e - s > 200) return showToast('Maksimum 200 roll sekali tambah');
- const set = new Set(state.selectedNonWovenRolls.map(formatRollCode));
- for (let i = s; i <= e; i++) set.add(formatRollCode(i));
+ const checkedSet = getCheckedRollSetForLot('Non-Woven', getActiveLotObj().Lot_No);
+ const set = new Set(state.selectedNonWovenRolls.map(formatRollCode).filter(function(c) { return !checkedSet.has(c); }));
+ const skipped = [];
+ let addedCount = 0;
+ for (let i = s; i <= e; i++) {
+ const code = formatRollCode(i);
+ if (checkedSet.has(code)) {
+ skipped.push(code);
+ } else {
+ if (!set.has(code)) addedCount++;
+ set.add(code);
+ }
+ }
  state.selectedNonWovenRolls = Array.from(set).sort(function(a, b) {
  const na = Number(a), nb = Number(b);
  if (!isNaN(na) && !isNaN(nb)) return na - nb;
@@ -1468,14 +1507,27 @@ function addNonWovenRange() {
  saveDraftState();
  updateLotHeaderDisplay();
  renderNonWovenChips();
+ if (skipped.length > 0) {
+ showToast('Ditambah ' + addedCount + ' roll. Diabaikan ' + skipped.length + ' roll sudah disemak (' + formatCompactRanges(skipped.map(Number)).join(', ') + ')');
+ }
 }
 
 function addNonWovenSingles() {
  const raw = document.getElementById('nwSingleInput').value;
  if (!strTrim(raw)) return;
+ const checkedSet = getCheckedRollSetForLot('Non-Woven', getActiveLotObj().Lot_No);
  const parts = raw.split(/[\s,]+/).map(function(x) { return formatRollCode(x); }).filter(Boolean);
- const set = new Set(state.selectedNonWovenRolls.map(formatRollCode));
- parts.forEach(function(p) { set.add(p); });
+ const set = new Set(state.selectedNonWovenRolls.map(formatRollCode).filter(function(c) { return !checkedSet.has(c); }));
+ const skipped = [];
+ let addedCount = 0;
+ parts.forEach(function(p) {
+ if (checkedSet.has(p)) {
+ skipped.push(p);
+ } else {
+ if (!set.has(p)) addedCount++;
+ set.add(p);
+ }
+ });
  state.selectedNonWovenRolls = Array.from(set).sort(function(a, b) {
  const na = Number(a), nb = Number(b);
  if (!isNaN(na) && !isNaN(nb)) return na - nb;
@@ -1485,6 +1537,9 @@ function addNonWovenSingles() {
  saveDraftState();
  updateLotHeaderDisplay();
  renderNonWovenChips();
+ if (skipped.length > 0) {
+ showToast('Ditambah ' + addedCount + ' roll. Diabaikan roll sudah disemak: ' + skipped.join(', '));
+ }
 }
 
 function removeNonWovenRoll(val) {
@@ -1576,13 +1631,20 @@ function updateNonWovenGapNote() {
 
  const takenRanges = formatCompactRanges(nums);
  const missingRanges = formatCompactRanges(missing);
+ const checkedNums = Array.from(getCheckedRollSetForLot('Non-Woven', getActiveLotObj().Lot_No))
+ .map(function(x) { return parseInt(x, 10); })
+ .filter(function(n) { return !isNaN(n); })
+ .sort(function(a, b) { return a - b; });
+ const lockedInfo = checkedNums.length > 0
+ ? ('<br><span style="color:#475569;">🔒 Sudah disemak & dikunci (' + checkedNums.length + ' roll): <b>' + formatCompactRanges(checkedNums).join(', ') + '</b></span>')
+ : '';
 
  if (missing.length === 0) {
  noteEl.classList.remove('hidden');
  noteEl.innerHTML =
  '<b>Nota Roll Non-Woven:</b> Tiada roll terlepas dalam urutan <b>' +
  takenRanges.join(', ') +
- '</b> (' + nums.length + ' roll diambil).';
+ '</b> (' + nums.length + ' roll diambil).' + lockedInfo;
  return;
  }
 
@@ -1590,7 +1652,7 @@ function updateNonWovenGapNote() {
  noteEl.innerHTML =
  '<b>⚠️ Nota Roll Terlepas:</b> Ada <b>' + missing.length +
  ' roll terlepas</b> (<b>' + missingRanges.join(', ') +
- '</b>) berdasarkan bacaan yang diambil (<b>' + takenRanges.join(', ') + '</b>).';
+ '</b>) berdasarkan bacaan yang diambil (<b>' + takenRanges.join(', ') + '</b>).' + lockedInfo;
 }
 
 function renderNonWovenChips() {
@@ -1654,12 +1716,17 @@ async function submitChecking() {
  const dateStr = strTrim(document.getElementById('chkDate').value) || getTodayStr(0);
 
  let rows = [];
+ const alreadyCheckedSet = getCheckedRollSetForLot(state.dept, lot);
  if (state.dept === 'Woven') {
- if (state.selectedWovenRolls.length === 0) return showToast('Pilih sekurang-kurangnya 1 roll');
+ const freshRolls = state.selectedWovenRolls.map(formatRollCode).filter(function(r) { return r && !alreadyCheckedSet.has(r); });
+ if (freshRolls.length === 0) {
+ clearCurrentSelection();
+ return showToast('Semua roll dipilih sudah disemak sebelum ini');
+ }
  const alRoll = document.getElementById('wovenAlRoll').value;
  const alMtr = Number(document.getElementById('wovenAlMtr').value) || 140;
 
- rows = state.selectedWovenRolls.map(function(r) {
+ rows = freshRolls.map(function(r) {
  const isAl = (r === alRoll);
  return {
  Article: article,
@@ -1677,14 +1744,18 @@ async function submitChecking() {
  });
  state.logWoven.push.apply(state.logWoven, rows);
  } else {
- if (state.selectedNonWovenRolls.length === 0) return showToast('Masukkan sekurang-kurangnya 1 roll');
- rows = state.selectedNonWovenRolls.map(function(r) {
+ const freshRolls = state.selectedNonWovenRolls.map(formatRollCode).filter(function(r) { return r && !alreadyCheckedSet.has(r); });
+ if (freshRolls.length === 0) {
+ clearCurrentSelection();
+ return showToast('Semua roll dipilih sudah disemak sebelum ini');
+ }
+ rows = freshRolls.map(function(r) {
  return {
  Article: article,
  Item_Master: itemMaster,
  Item_Description: desc,
  Lot_No: lot,
- Roll: formatRollCode(r),
+ Roll: r,
  Width: width,
  MTR: stdMtr,
  Location: location,
@@ -2320,7 +2391,7 @@ function exportBackupJson() {
  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
  const a = document.createElement('a');
  a.href = URL.createObjectURL(blob);
- a.download = 'N&NW_Checker_V1.24_Backup_' + getTodayStr(0).replace(/\//g, '-') + '.json';
+ a.download = 'N&NW_Checker_V1.25_Backup_' + getTodayStr(0).replace(/\//g, '-') + '.json';
  a.click();
 }
 
