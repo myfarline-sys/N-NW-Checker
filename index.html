@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>N&NW Checker V1.23</title>
+<title>N&NW Checker V1.24</title>
 <style>
  :root {
  --primary: #1d4ed8;
@@ -227,6 +227,11 @@
  .chip-wrap {
  display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; max-height: 160px; overflow-y: auto;
  }
+ .nw-gap-note {
+ background: #fffbeb; border: 1px solid #f59e0b; color: #92400e;
+ border-radius: 10px; padding: 8px 10px; margin-top: 8px; font-size: 12px; line-height: 1.45;
+ }
+ .nw-gap-note b { color: #78350f; }
  .chip {
  background: var(--primary-light); border: 1px solid var(--primary-border); color: var(--primary);
  padding: 4px 8px; border-radius: 6px; font-size: 12px; font-weight: 700;
@@ -293,7 +298,7 @@
 
 <div class="topbar">
  <div>
- <h1>N&amp;NW Checker <span style="font-size:11px;opacity:0.85;">V1.23</span></h1>
+ <h1>N&amp;NW Checker <span style="font-size:11px;opacity:0.85;">V1.24</span></h1>
  <small id="syncStatusText">Sedia • Auto-Sync Google Sheet</small>
  </div>
  <div style="display:flex;gap:6px;">
@@ -404,6 +409,7 @@
  </div>
 
  <div id="nwChipContainer" class="chip-wrap"></div>
+ <div id="nwGapNote" class="nw-gap-note hidden"></div>
  </div>
 
  <!-- SUBMIT BAR -->
@@ -632,7 +638,7 @@
 
 <script>
 const DEFAULT_EXEC_URL = 'https://script.google.com/macros/s/AKfycbyv19BOvudws6zBze1jreNX0bSW_AUxCACOaphflGEOLT2YNNQeNq39Icxwd3fdSBHaSw/exec';
-const STORAGE_KEY = 'nnw_checker_v1_23_state';
+const STORAGE_KEY = 'nnw_checker_v1_24_state';
 const TAB_CHAR = String.fromCharCode(9);
 const NEWLINE_CHAR = String.fromCharCode(10);
 
@@ -837,7 +843,7 @@ function saveLocal() {
 function loadLocal() {
  try {
  const raw = localStorage.getItem(STORAGE_KEY) ||
- localStorage.getItem('nnw_checker_v1_22_state') || localStorage.getItem('nnw_checker_v1_21_state') || localStorage.getItem('nnw_checker_v1_20_state') ||
+ localStorage.getItem('nnw_checker_v1_23_state') || localStorage.getItem('nnw_checker_v1_22_state') || localStorage.getItem('nnw_checker_v1_21_state') || localStorage.getItem('nnw_checker_v1_20_state') ||
  localStorage.getItem('nnw_checker_v1_19_state');
  if (raw) {
  const parsed = JSON.parse(raw);
@@ -1000,6 +1006,7 @@ function updateLotHeaderDisplay() {
 
  const rollInfo = lot ? (' (' + counts.synced + ' roll' + (counts.draft > 0 ? (' +' + counts.draft + ' draf') : '') + ')') : '';
  document.getElementById('thumbLotLabel').textContent = lot ? (lot + rollInfo) : ('Pilih Lot ' + state.dept);
+ if (state.dept === 'Non-Woven') updateNonWovenGapNote();
 }
 
 function switchRelativeLot(step) {
@@ -1494,6 +1501,98 @@ function clearNonWovenRolls() {
  renderNonWovenChips();
 }
 
+function collectNonWovenRollsForActiveLot() {
+ const lotObj = getActiveLotObj();
+ const cleanLot = strTrim(lotObj.Lot_No).toUpperCase().replace(/-AL$/i, '');
+ const numSet = new Set();
+
+ // 1) Rekod yang sudah dihantar / ada dalam logNonWoven bagi lot aktif
+ if (cleanLot && Array.isArray(state.logNonWoven)) {
+ state.logNonWoven.forEach(function(r) {
+ const rLot = strTrim(r.Lot_No).toUpperCase().replace(/-AL$/i, '');
+ if (rLot === cleanLot) {
+ const formatted = formatRollCode(r.Roll);
+ if (/^\d+$/.test(formatted)) {
+ numSet.add(parseInt(formatted, 10));
+ }
+ }
+ });
+ }
+
+ // 2) Roll yang sedang dipilih / dalam draf semasa
+ if (Array.isArray(state.selectedNonWovenRolls)) {
+ state.selectedNonWovenRolls.forEach(function(r) {
+ const formatted = formatRollCode(r);
+ if (/^\d+$/.test(formatted)) {
+ numSet.add(parseInt(formatted, 10));
+ }
+ });
+ }
+
+ return Array.from(numSet).sort(function(a, b) { return a - b; });
+}
+
+function formatCompactRanges(sortedNums) {
+ if (!sortedNums || sortedNums.length === 0) return [];
+ const ranges = [];
+ let start = sortedNums[0];
+ let prev = sortedNums[0];
+
+ for (let i = 1; i < sortedNums.length; i++) {
+ const cur = sortedNums[i];
+ if (cur === prev + 1) {
+ prev = cur;
+ } else {
+ ranges.push(start === prev ? formatRollCode(start) : (formatRollCode(start) + '-' + formatRollCode(prev)));
+ start = cur;
+ prev = cur;
+ }
+ }
+ ranges.push(start === prev ? formatRollCode(start) : (formatRollCode(start) + '-' + formatRollCode(prev)));
+ return ranges;
+}
+
+function updateNonWovenGapNote() {
+ const noteEl = document.getElementById('nwGapNote');
+ if (!noteEl) return;
+
+ const nums = collectNonWovenRollsForActiveLot();
+ if (nums.length < 2) {
+ noteEl.classList.add('hidden');
+ noteEl.innerHTML = '';
+ return;
+ }
+
+ const missing = [];
+ for (let i = 0; i < nums.length - 1; i++) {
+ const cur = nums[i];
+ const nxt = nums[i + 1];
+ if (nxt > cur + 1) {
+ for (let m = cur + 1; m < nxt; m++) {
+ missing.push(m);
+ }
+ }
+ }
+
+ const takenRanges = formatCompactRanges(nums);
+ const missingRanges = formatCompactRanges(missing);
+
+ if (missing.length === 0) {
+ noteEl.classList.remove('hidden');
+ noteEl.innerHTML =
+ '<b>Nota Roll Non-Woven:</b> Tiada roll terlepas dalam urutan <b>' +
+ takenRanges.join(', ') +
+ '</b> (' + nums.length + ' roll diambil).';
+ return;
+ }
+
+ noteEl.classList.remove('hidden');
+ noteEl.innerHTML =
+ '<b>⚠️ Nota Roll Terlepas:</b> Ada <b>' + missing.length +
+ ' roll terlepas</b> (<b>' + missingRanges.join(', ') +
+ '</b>) berdasarkan bacaan yang diambil (<b>' + takenRanges.join(', ') + '</b>).';
+}
+
 function renderNonWovenChips() {
  const box = document.getElementById('nwChipContainer');
  box.innerHTML = '';
@@ -1507,6 +1606,7 @@ function renderNonWovenChips() {
  chip.appendChild(del);
  box.appendChild(chip);
  });
+ updateNonWovenGapNote();
  updateSummary();
 }
 
@@ -2220,7 +2320,7 @@ function exportBackupJson() {
  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
  const a = document.createElement('a');
  a.href = URL.createObjectURL(blob);
- a.download = 'N&NW_Checker_V1.23_Backup_' + getTodayStr(0).replace(/\//g, '-') + '.json';
+ a.download = 'N&NW_Checker_V1.24_Backup_' + getTodayStr(0).replace(/\//g, '-') + '.json';
  a.click();
 }
 
