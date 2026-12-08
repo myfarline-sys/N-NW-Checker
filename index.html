@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>N&NW Checker V2.0</title>
+<title>N&NW Checker V2.1</title>
 <style>
  :root {
  --primary: #1d4ed8;
@@ -297,7 +297,7 @@
 
 <div class="topbar">
  <div>
- <h1>N&amp;NW Checker <span style="font-size:11px;opacity:0.85;">V2.0</span></h1>
+ <h1>N&amp;NW Checker <span style="font-size:11px;opacity:0.85;">V2.1</span></h1>
  <small id="syncStatusText">Sedia • Auto-Save Local + Google Sheet</small>
  </div>
  <div style="display:flex;gap:6px;">
@@ -635,7 +635,7 @@
 
 <script>
 const DEFAULT_EXEC_URL = 'https://script.google.com/macros/s/AKfycbyv19BOvudws6zBze1jreNX0bSW_AUxCACOaphflGEOLT2YNNQeNq39Icxwd3fdSBHaSw/exec';
-const STORAGE_KEY = 'nnw_checker_v2_0_state';
+const STORAGE_KEY = 'nnw_checker_v2_1_state';
 const TAB_CHAR = String.fromCharCode(9);
 const NEWLINE_CHAR = String.fromCharCode(10);
 
@@ -684,6 +684,7 @@ window.addEventListener('error', function(ev) {
 
 window.addEventListener('beforeunload', function(e) {
  saveDraftState();
+ saveLocalNow();
  const hasDraft = getTotalDraftCount() > 0;
  const hasPending = state.logWoven.some(function(r) { return r._pending; }) ||
  state.logNonWoven.some(function(r) { return r._pending; });
@@ -824,12 +825,17 @@ function showError(msg) {
  b.style.display = 'block';
 }
 
-function saveLocal() {
+let _saveLocalTimer = null;
+function saveLocalNow() {
  try {
  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
  } catch (e) {
  showError('Penyimpanan tempatan penuh: ' + e.message);
  }
+}
+function saveLocal() {
+ clearTimeout(_saveLocalTimer);
+ _saveLocalTimer = setTimeout(saveLocalNow, 250);
 }
 
 function loadLocal() {
@@ -1083,16 +1089,17 @@ function renderLotSheetList() {
  return hay.includes(q);
  });
 
- box.innerHTML = '';
+ const listFrag = document.createDocumentFragment();
  if (items.length === 0) {
  const empty = document.createElement('div');
  empty.style.cssText = 'text-align:center;padding:20px;font-size:12px;color:#64748b;border:1px dashed #cbd5e1;border-radius:12px;';
  empty.textContent = 'Tiada Lot atau Master ditemui dalam ' + state.dept + '. Tekan "+ Lot Baru" di atas.';
+ box.innerHTML = '';
  box.appendChild(empty);
  return;
  }
 
- items.forEach(function(it) {
+ items.slice(0, 60).forEach(function(it) {
  const isActive = isSameOptionItem(it, curObj);
  const btn = document.createElement('button');
  btn.type = 'button';
@@ -1162,8 +1169,10 @@ function renderLotSheetList() {
  showToast('Sila masukkan Lot No untuk ' + (it.Article || it.Item_Master));
  }
  };
- box.appendChild(btn);
+ listFrag.appendChild(btn);
  });
+ box.innerHTML = '';
+ box.appendChild(listFrag);
 }
 
 function selectLotFromSheet(it) {
@@ -1452,7 +1461,7 @@ function renderWovenGrid() {
  const activeAl = alSel.value;
 
  const grid = document.getElementById('wovenRollGrid');
- grid.innerHTML = '';
+ const gridFrag = document.createDocumentFragment();
  for (let i = 1; i <= state.wovenMax; i++) {
  const code = pad3(i);
  const isLocked = lockedSet.has(code);
@@ -1489,8 +1498,10 @@ function renderWovenGrid() {
  if (!isLocked) {
  div.onclick = (function(c) { return function() { toggleWovenRoll(c); }; })(code);
  }
- grid.appendChild(div);
+ gridFrag.appendChild(div);
  }
+ grid.innerHTML = '';
+ grid.appendChild(gridFrag);
  updateSummary();
 }
 
@@ -1735,15 +1746,24 @@ function makeCell(text, bold) {
  return td;
 }
 
+let showAllRecordsLimit = false;
 function renderRecords() {
  const rows = getFilteredRecords();
  const tbody = document.getElementById('recordsTbody');
- tbody.innerHTML = '';
+ const frag = document.createDocumentFragment();
 
  let totalMtr = 0;
  const lotSet = new Set();
+ rows.forEach(function(r) {
+ totalMtr += Number(r.MTR) || 0;
+ const baseLot = String(r.Lot_No || '').replace(/-AL$/i, '');
+ if (baseLot) lotSet.add(baseLot);
+ });
 
- rows.forEach(function(r, idx) {
+ const maxRender = showAllRecordsLimit ? rows.length : Math.min(rows.length, 150);
+ const visibleRows = rows.slice(0, maxRender);
+
+ visibleRows.forEach(function(r, idx) {
  totalMtr += Number(r.MTR) || 0;
  const baseLot = String(r.Lot_No || '').replace(/-AL$/i, '');
  if (baseLot) lotSet.add(baseLot);
@@ -1811,8 +1831,25 @@ function renderRecords() {
  tdAct.appendChild(btnDel);
 
  tr.appendChild(tdAct);
- tbody.appendChild(tr);
+ frag.appendChild(tr);
  });
+
+ tbody.innerHTML = '';
+ tbody.appendChild(frag);
+ if (rows.length > maxRender) {
+ const moreTr = document.createElement('tr');
+ const moreTd = document.createElement('td');
+ moreTd.colSpan = 12;
+ moreTd.style.cssText = 'text-align:center;padding:10px;background:#f8fafc;';
+ const moreBtn = document.createElement('button');
+ moreBtn.type = 'button';
+ moreBtn.className = 'btn btn-secondary btn-sm';
+ moreBtn.textContent = 'Papar Semua (' + rows.length + ' baris)';
+ moreBtn.onclick = function() { showAllRecordsLimit = true; renderRecords(); };
+ moreTd.appendChild(moreBtn);
+ moreTr.appendChild(moreTd);
+ tbody.appendChild(moreTr);
+ }
 
  const allDept = state.dept === 'Woven' ? state.logWoven : state.logNonWoven;
  const uncopiedTotal = allDept.filter(function(r) { return !isRowExcelCopied(state.dept, r); }).length;
@@ -2253,7 +2290,7 @@ function exportBackupJson() {
  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
  const a = document.createElement('a');
  a.href = URL.createObjectURL(blob);
- a.download = 'N&NW_Checker_V2.0_Backup_' + getTodayStr(0).replace(/\//g, '-') + '.json';
+ a.download = 'N&NW_Checker_V2.1_Backup_' + getTodayStr(0).replace(/\//g, '-') + '.json';
  a.click();
 }
 
@@ -2279,478 +2316,6 @@ function importBackupJson(ev) {
  }
  };
  reader.readAsText(file);
-}
-
-
-const APPS_SCRIPT_V2_CODE = `// =========================================================================
-// GOOGLE APPS SCRIPT (Code.gs) - N&NW Checker V2.0
-// Fail Google Sheet: W&NW
-// =========================================================================
-
-const SHEET_NAMES = {
-  LOG_WOVEN: 'Log_Woven',
-  LOG_NONWOVEN: 'Log_Non-Woven',
-  MASTER_WOVEN: 'Master_Woven',
-  MASTER_NONWOVEN: 'Master_Non-Woven',
-  ARCHIVE_WOVEN: 'Archive_Woven',
-  ARCHIVE_NONWOVEN: 'Archive_Non-Woven'
-};
-
-const LOG_HEADERS = [
-  'Article', 'Item_Master', 'Item_Description', 'Lot_No',
-  'Roll', 'Width', 'MTR', 'Location', 'Date', 'Update'
-];
-
-const MASTER_HEADERS = [
-  'Article', 'Item_Master', 'Item_Description', 'Lot_No',
-  'Width', 'MTR', 'Location'
-];
-
-// Tetapan Notifikasi Selepas Arkib Lot
-const NOTIFICATION_CONFIG = {
-  TELEGRAM_BOT_TOKEN: '9090010076:AAH6qVseJZD8cLkXQ5g_0IBT2YjL05bnyI8',
-  TELEGRAM_CHAT_IDS: [
-    '556466901'
-  ],
-  EMAIL_RECIPIENTS: [
-    'senawanglogistics@gmail.com'
-  ]
-};
-
-function setupSheetsIfNeeded(ss) {
-  [SHEET_NAMES.LOG_WOVEN, SHEET_NAMES.LOG_NONWOVEN].forEach(function(name) {
-    let sh = ss.getSheetByName(name);
-    if (!sh) {
-      sh = ss.insertSheet(name);
-      sh.appendRow(LOG_HEADERS);
-      sh.getRange(1, 1, 1, LOG_HEADERS.length).setFontWeight('bold').setBackground('#e2e8f0');
-      sh.setFrozenRows(1);
-    }
-  });
-
-  [SHEET_NAMES.ARCHIVE_WOVEN, SHEET_NAMES.ARCHIVE_NONWOVEN].forEach(function(name) {
-    let sh = ss.getSheetByName(name);
-    if (!sh) {
-      sh = ss.insertSheet(name);
-      sh.appendRow(LOG_HEADERS.concat(['Archived_Date']));
-      sh.getRange(1, 1, 1, LOG_HEADERS.length + 1).setFontWeight('bold').setBackground('#fef3c7');
-      sh.setFrozenRows(1);
-    }
-  });
-
-  [SHEET_NAMES.MASTER_WOVEN, SHEET_NAMES.MASTER_NONWOVEN].forEach(function(name) {
-    let sh = ss.getSheetByName(name);
-    if (!sh) {
-      sh = ss.insertSheet(name);
-      sh.appendRow(MASTER_HEADERS);
-      sh.getRange(1, 1, 1, MASTER_HEADERS.length).setFontWeight('bold').setBackground('#dbeafe');
-      sh.setFrozenRows(1);
-    }
-  });
-}
-
-function formatDateCell(val) {
-  if (val instanceof Date) {
-    return Utilities.formatDate(val, 'Asia/Kuala_Lumpur', 'dd/MM/yyyy');
-  }
-  return String(val || '').trim();
-}
-
-function readLogSheet(sh, isWoven) {
-  if (!sh) return [];
-  const data = sh.getDataRange().getValues();
-  const rows = [];
-  for (let i = 1; i < data.length; i++) {
-    const r = data[i];
-    if (!r[3] && !r[4]) continue;
-    let rollVal = String(r[4] || '').trim();
-    if (isWoven && /^\d+$/.test(rollVal)) {
-      rollVal = rollVal.padStart(3, '0');
-    }
-    const updRaw = r[9];
-    const updVal = (updRaw === 1 || String(updRaw || '').trim() === '1') ? 1 : '';
-    rows.push({
-      Article: String(r[0] || '').trim(),
-      Item_Master: String(r[1] || '').trim(),
-      Item_Description: String(r[2] || '').trim(),
-      Lot_No: String(r[3] || '').trim(),
-      Roll: rollVal,
-      Width: String(r[5] || '').trim(),
-      MTR: Number(r[6]) || 0,
-      Location: String(r[7] || '').trim(),
-      Date: formatDateCell(r[8]),
-      Update: updVal
-    });
-  }
-  return rows;
-}
-
-function readMasterSheet(sh) {
-  if (!sh) return [];
-  const data = sh.getDataRange().getValues();
-  const items = [];
-  for (let i = 1; i < data.length; i++) {
-    const r = data[i];
-    if (!r[0] && !r[1] && !r[3]) continue;
-    items.push({
-      Article: String(r[0] || '').trim(),
-      Item_Master: String(r[1] || '').trim(),
-      Item_Description: String(r[2] || '').trim(),
-      Lot_No: String(r[3] || '').trim(),
-      Width: String(r[4] || '').trim(),
-      MTR: Number(r[5]) || 100,
-      Location: String(r[6] || '').trim()
-    });
-  }
-  return items;
-}
-
-function sendArchiveNotifications(payload) {
-  const safePayload = payload || {};
-  const dept = String(safePayload.dept || 'Woven').trim();
-  const lotNo = String(safePayload.lotNo || '-').trim();
-  const meta = safePayload.meta || {};
-  const movedRolls = Number(safePayload.movedRolls) || 0;
-  const movedMtr = Number(safePayload.movedMtr) || 0;
-  const archiveTab = String(safePayload.archiveTab || ('Archive_' + dept)).trim();
-  const arcDate = String(safePayload.arcDate || Utilities.formatDate(new Date(), 'Asia/Kuala_Lumpur', 'dd/MM/yyyy')).trim();
-
-  const article = String(meta.article || '').trim() || '-';
-  const itemMaster = String(meta.itemMaster || '').trim() || '-';
-  const desc = String(meta.desc || '').trim() || '-';
-  const width = String(meta.width || '').trim() || '-';
-  const mtrStd = meta.mtr ? String(meta.mtr) + 'm' : '-';
-  const location = String(meta.location || '').trim() || '-';
-
-  const botToken = String(NOTIFICATION_CONFIG.TELEGRAM_BOT_TOKEN || '').trim();
-  const chatIds = (NOTIFICATION_CONFIG.TELEGRAM_CHAT_IDS || [])
-    .map(function(id) { return String(id || '').trim(); })
-    .filter(Boolean);
-
-  if (botToken && chatIds.length > 0) {
-    const tgText = [
-      '📦 *AUTO ARKIB LOT*',
-      '• *Jabatan:* ' + dept,
-      '• *Lot No:* `' + lotNo + '`',
-      '• *Article:* ' + article,
-      '• *Item Master:* ' + itemMaster,
-      '• *Deskripsi:* ' + desc,
-      '• *Width / MTR:* ' + width + ' / ' + mtrStd,
-      '• *Location:* ' + location,
-      '• *Jumlah Roll Dipindahkan:* ' + movedRolls + ' roll (' + movedMtr + ' m)',
-      '• *Tab Arkib:* `' + archiveTab + '`',
-      '• *Tarikh:* ' + arcDate
-    ].join('\n');
-
-    const tgUrl = 'https://api.telegram.org/bot' + botToken + '/sendMessage';
-    chatIds.forEach(function(chatId) {
-      try {
-        const resp = UrlFetchApp.fetch(tgUrl, {
-          method: 'post',
-          contentType: 'application/json',
-          payload: JSON.stringify({
-            chat_id: chatId,
-            text: tgText,
-            parse_mode: 'Markdown'
-          }),
-          muteHttpExceptions: true
-        });
-        Logger.log('Telegram [' + chatId + ']: ' + resp.getResponseCode() + ' - ' + resp.getContentText());
-      } catch (err) {
-        Logger.log('Telegram error [' + chatId + ']: ' + err.toString());
-      }
-    });
-  }
-
-  const emails = (NOTIFICATION_CONFIG.EMAIL_RECIPIENTS || [])
-    .map(function(addr) { return String(addr || '').trim(); })
-    .filter(Boolean);
-
-  if (emails.length > 0) {
-    const subject = '[N&NW Checker] Arkib Lot ' + lotNo + ' (' + dept + ') - ' + arcDate;
-    const bodyText = [
-      'Notifikasi automatik arkib Lot daripada N&NW Checker:',
-      '',
-      'Jabatan : ' + dept,
-      'Lot No : ' + lotNo,
-      'Article : ' + article,
-      'Item Master : ' + itemMaster,
-      'Deskripsi : ' + desc,
-      'Width / MTR : ' + width + ' / ' + mtrStd,
-      'Location : ' + location,
-      'Roll Dipindah : ' + movedRolls + ' roll (' + movedMtr + ' m)',
-      'Tab Arkib : ' + archiveTab,
-      'Tarikh Arkib : ' + arcDate
-    ].join('\n');
-
-    emails.forEach(function(toAddr) {
-      try {
-        MailApp.sendEmail(toAddr, subject, bodyText);
-        Logger.log('Email dihantar ke: ' + toAddr);
-      } catch (err) {
-        Logger.log('Email error [' + toAddr + ']: ' + err.toString());
-      }
-    });
-  }
-}
-
-function testArchiveNotifications() {
-  sendArchiveNotifications({
-    dept: 'Woven',
-    lotNo: 'TEST001',
-    meta: {
-      article: 'PET20050',
-      itemMaster: 'SPET20050 TEST',
-      desc: 'Ujian notifikasi arkib Lot',
-      width: '5.0',
-      mtr: 100,
-      location: 'WH2'
-    },
-    movedRolls: 2,
-    movedMtr: 200,
-    archiveTab: 'Archive_Woven',
-    arcDate: Utilities.formatDate(new Date(), 'Asia/Kuala_Lumpur', 'dd/MM/yyyy')
-  });
-  Logger.log('Selesai jalankan testArchiveNotifications.');
-}
-
-function doGet(e) {
-  try {
-    const ss = SpreadsheetApp.getActiveSpreadsheet();
-    setupSheetsIfNeeded(ss);
-
-    return jsonResponse({
-      status: 'success',
-      logWoven: readLogSheet(ss.getSheetByName(SHEET_NAMES.LOG_WOVEN), true),
-      logNonWoven: readLogSheet(ss.getSheetByName(SHEET_NAMES.LOG_NONWOVEN), false),
-      masterWoven: readMasterSheet(ss.getSheetByName(SHEET_NAMES.MASTER_WOVEN)),
-      masterNonWoven: readMasterSheet(ss.getSheetByName(SHEET_NAMES.MASTER_NONWOVEN))
-    });
-  } catch (err) {
-    return jsonResponse({ status: 'error', message: err.toString() });
-  }
-}
-
-function doPost(e) {
-  const lock = LockService.getScriptLock();
-  lock.waitLock(15000);
-  try {
-    const ss = SpreadsheetApp.getActiveSpreadsheet();
-    setupSheetsIfNeeded(ss);
-
-    const body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
-    const action = body.action;
-
-    if (action === 'appendLogs') {
-      const isWoven = body.dept === 'Woven';
-      const targetName = isWoven ? SHEET_NAMES.LOG_WOVEN : SHEET_NAMES.LOG_NONWOVEN;
-      const sheet = ss.getSheetByName(targetName);
-      const rows = body.rows || [];
-
-      if (rows.length > 0) {
-        const startRow = sheet.getLastRow() + 1;
-        const values = rows.map(function(r) {
-          return [
-            r.Article || '',
-            r.Item_Master || '',
-            r.Item_Description || '',
-            r.Lot_No || '',
-            isWoven ? String(r.Roll || '').padStart(3, '0') : String(r.Roll || ''),
-            r.Width || '',
-            Number(r.MTR) || 0,
-            r.Location || '',
-            r.Date || '',
-            (r.Update === 1 || String(r.Update || '').trim() === '1') ? 1 : ''
-          ];
-        });
-
-        sheet.getRange(startRow, 5, values.length, 1).setNumberFormat('@');
-        sheet.getRange(startRow, 9, values.length, 1).setNumberFormat('@');
-        sheet.getRange(startRow, 1, values.length, 10).setValues(values);
-      }
-      return jsonResponse({ status: 'success', added: rows.length });
-    }
-
-    if (action === 'updateLogStatus') {
-      const targetName = body.dept === 'Woven' ? SHEET_NAMES.LOG_WOVEN : SHEET_NAMES.LOG_NONWOVEN;
-      const sheet = ss.getSheetByName(targetName);
-      const data = sheet.getDataRange().getValues();
-      const items = body.items || [];
-      const valToSet = (body.updateVal === 1 || String(body.updateVal) === '1') ? 1 : '';
-      let updated = 0;
-
-      for (let i = 1; i < data.length; i++) {
-        const rowLot = String(data[i][3] || '').trim();
-        const rowRoll = String(data[i][4] || '').trim();
-        const rowDate = formatDateCell(data[i][8]);
-
-        const matched = items.some(function(it) {
-          return String(it.Lot_No || '').trim() === rowLot &&
-            String(it.Roll || '').trim() === rowRoll &&
-            String(it.Date || '').trim() === rowDate;
-        });
-
-        if (matched) {
-          sheet.getRange(i + 1, 10).setValue(valToSet);
-          updated++;
-        }
-      }
-      return jsonResponse({ status: 'success', updated: updated });
-    }
-
-    if (action === 'saveMaster') {
-      const isWovenMaster = body.dept === 'Woven';
-      const targetName = isWovenMaster ? SHEET_NAMES.MASTER_WOVEN : SHEET_NAMES.MASTER_NONWOVEN;
-      const sheet = ss.getSheetByName(targetName);
-      const items = Array.isArray(body.items) ? body.items : [];
-
-      sheet.getRange(1, 1, 1, MASTER_HEADERS.length)
-        .setValues([MASTER_HEADERS])
-        .setFontWeight('bold')
-        .setBackground('#dbeafe');
-
-      const lastRow = sheet.getLastRow();
-      if (lastRow > 1) {
-        sheet.getRange(2, 1, lastRow - 1, MASTER_HEADERS.length).clearContent();
-      }
-
-      if (items.length > 0) {
-        const values = items.map(function(it) {
-          return [
-            String(it.Article || '').trim(),
-            String(it.Item_Master || '').trim(),
-            String(it.Item_Description || '').trim(),
-            String(it.Lot_No || '').trim(),
-            String(it.Width || '').trim(),
-            Number(it.MTR) || 100,
-            String(it.Location || '').trim()
-          ];
-        });
-        sheet.getRange(2, 1, values.length, MASTER_HEADERS.length).setValues(values);
-      }
-      return jsonResponse({ status: 'success', count: items.length });
-    }
-
-    if (action === 'deleteLogRow') {
-      const targetName = body.dept === 'Woven' ? SHEET_NAMES.LOG_WOVEN : SHEET_NAMES.LOG_NON_WOVEN;
-      const sheet = ss.getSheetByName(targetName);
-      const data = sheet.getDataRange().getValues();
-      const targetLot = String(body.Lot_No || '').trim();
-      const targetRoll = String(body.Roll || '').trim();
-      const targetDate = String(body.Date || '').trim();
-
-      for (let i = data.length - 1; i >= 1; i--) {
-        const rowLot = String(data[i][3] || '').trim();
-        const rowRoll = String(data[i][4] || '').trim();
-        const rowDate = formatDateCell(data[i][8]);
-        if (rowLot === targetLot && rowRoll === targetRoll && rowDate === targetDate) {
-          sheet.deleteRow(i + 1);
-          break;
-        }
-      }
-      return jsonResponse({ status: 'success' });
-    }
-
-    if (action === 'archiveLot') {
-      const isWoven = body.dept === 'Woven';
-      const srcName = isWoven ? SHEET_NAMES.LOG_WOVEN : SHEET_NAMES.LOG_NON_WOVEN;
-      const arcName = isWoven ? SHEET_NAMES.ARCHIVE_WOVEN : SHEET_NAMES.ARCHIVE_NON_WOVEN;
-      const srcSheet = ss.getSheetByName(srcName);
-      const arcSheet = ss.getSheetByName(arcName);
-
-      const lots = (body.lots || []).map(function(l) { return String(l).trim().replace(/-AL$/i, ''); });
-      const metaByLot = body.metaByLot || {};
-      const arcDate = body.archivedDate || Utilities.formatDate(new Date(), 'Asia/Kuala_Lumpur', 'dd/MM/yyyy');
-      const data = srcSheet.getDataRange().getValues();
-      const toArchive = [];
-      const rowsToDelete = [];
-
-      for (let i = 1; i < data.length; i++) {
-        const cleanLot = String(data[i][3] || '').trim().replace(/-AL$/i, '');
-        if (lots.includes(cleanLot)) {
-          const rowCopy = data[i].slice(0, 10);
-          rowCopy[8] = formatDateCell(rowCopy[8]);
-          rowCopy.push(arcDate);
-          toArchive.push(rowCopy);
-          rowsToDelete.push(i + 1);
-        }
-      }
-
-      if (toArchive.length > 0) {
-        const startArc = arcSheet.getLastRow() + 1;
-        arcSheet.getRange(startArc, 5, toArchive.length, 1).setNumberFormat('@');
-        arcSheet.getRange(startArc, 9, toArchive.length, 1).setNumberFormat('@');
-        arcSheet.getRange(startArc, 11, toArchive.length, 1).setNumberFormat('@');
-        arcSheet.getRange(startArc, 1, toArchive.length, 11).setValues(toArchive);
-
-        for (let j = rowsToDelete.length - 1; j >= 0; j--) {
-          srcSheet.deleteRow(rowsToDelete[j]);
-        }
-      }
-
-      lots.forEach(function(cleanLot) {
-        const lotRows = toArchive.filter(function(r) { return String(r[3] || '').trim().replace(/-AL$/i, '') === cleanLot; });
-        const lotMtr = lotRows.reduce(function(sum, r) { return sum + (Number(r[6]) || 0); }, 0);
-        const lotMeta = metaByLot[cleanLot] || (lotRows[0] ? {
-          article: lotRows[0][0],
-          itemMaster: lotRows[0][1],
-          desc: lotRows[0][2],
-          width: lotRows[0][5],
-          mtr: lotRows[0][6],
-          location: lotRows[0][7]
-        } : {});
-
-        sendArchiveNotifications({
-          dept: body.dept,
-          lotNo: cleanLot,
-          meta: lotMeta,
-          movedRolls: lotRows.length,
-          movedMtr: lotMtr,
-          archiveTab: arcName,
-          arcDate: arcDate
-        });
-      });
-
-      return jsonResponse({ status: 'success', archivedCount: toArchive.length });
-    }
-
-    return jsonResponse({ status: 'error', message: 'Action tidak dikenali: ' + action });
-  } catch (err) {
-    return jsonResponse({ status: 'error', message: err.toString() });
-  } finally {
-    lock.releaseLock();
-  }
-}
-
-function jsonResponse(obj) {
-  return ContentService
-    .createTextOutput(JSON.stringify(obj))
-    .setMimeType(ContentService.MimeType.JSON);
-}
-`;
-
-function openAppsScriptModal() {
- const ta = document.getElementById('appsScriptCodeArea');
- if (ta) ta.value = APPS_SCRIPT_V2_CODE.trim();
- document.getElementById('appsScriptModal').classList.remove('hidden');
-}
-
-function closeAppsScriptModal() {
- document.getElementById('appsScriptModal').classList.add('hidden');
-}
-
-function copyAppsScriptCode() {
- const codeText = APPS_SCRIPT_V2_CODE.trim();
- function onCopied() {
- showToast('Kod Apps Script V2.0 disalin ke clipboard');
- }
- if (navigator.clipboard && navigator.clipboard.writeText) {
- navigator.clipboard.writeText(codeText).then(onCopied).catch(function() {
- fallbackCopyText(codeText, onCopied);
- });
- } else {
- fallbackCopyText(codeText, onCopied);
- }
 }
 
 loadLocal();
