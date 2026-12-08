@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>N&NW Checker V1.34</title>
+<title>N&NW Checker V1.31</title>
 <style>
  :root {
  --primary: #1d4ed8;
@@ -293,7 +293,7 @@
 
 <div class="topbar">
  <div>
- <h1>N&amp;NW Checker <span style="font-size:11px;opacity:0.85;">V1.34</span></h1>
+ <h1>N&amp;NW Checker <span style="font-size:11px;opacity:0.85;">V1.31</span></h1>
  <small id="syncStatusText">Sedia • Auto-Save Local + Google Sheet</small>
  </div>
  <div style="display:flex;gap:6px;">
@@ -631,7 +631,7 @@
 
 <script>
 const DEFAULT_EXEC_URL = 'https://script.google.com/macros/s/AKfycbyv19BOvudws6zBze1jreNX0bSW_AUxCACOaphflGEOLT2YNNQeNq39Icxwd3fdSBHaSw/exec';
-const STORAGE_KEY = 'nnw_checker_v1_34_state';
+const STORAGE_KEY = 'nnw_checker_v1_31_state';
 const TAB_CHAR = String.fromCharCode(9);
 const NEWLINE_CHAR = String.fromCharCode(10);
 
@@ -831,7 +831,7 @@ function saveLocal() {
 function loadLocal() {
  try {
  const raw = localStorage.getItem(STORAGE_KEY) ||
- localStorage.getItem('nnw_checker_v1_33_state') || localStorage.getItem('nnw_checker_v1_32_state') || localStorage.getItem('nnw_checker_v1_31_state') || localStorage.getItem('nnw_checker_v1_30_state') || localStorage.getItem('nnw_checker_v1_29_state') || localStorage.getItem('nnw_checker_v1_28_state') || localStorage.getItem('nnw_checker_v1_20_state') || localStorage.getItem('nnw_checker_v1_19_state') || localStorage.getItem('nnw_checker_v1_18_state') || localStorage.getItem('nnw_checker_v1_17_state') || localStorage.getItem('nnw_checker_v1_16_state') || localStorage.getItem('nnw_checker_v1_15_state') || localStorage.getItem('nnw_checker_v1_14_state') || localStorage.getItem('nnw_checker_v1_13_state') || localStorage.getItem('nnw_checker_v1_12_state') || localStorage.getItem('nnw_checker_v1_11_state') || localStorage.getItem('nnw_checker_v1_10_state') || localStorage.getItem('nnw_checker_v1_9_state') || localStorage.getItem('nnw_checker_v1_8_state') ||
+ localStorage.getItem('nnw_checker_v1_30_state') || localStorage.getItem('nnw_checker_v1_29_state') || localStorage.getItem('nnw_checker_v1_28_state') || localStorage.getItem('nnw_checker_v1_20_state') || localStorage.getItem('nnw_checker_v1_19_state') || localStorage.getItem('nnw_checker_v1_18_state') || localStorage.getItem('nnw_checker_v1_17_state') || localStorage.getItem('nnw_checker_v1_16_state') || localStorage.getItem('nnw_checker_v1_15_state') || localStorage.getItem('nnw_checker_v1_14_state') || localStorage.getItem('nnw_checker_v1_13_state') || localStorage.getItem('nnw_checker_v1_12_state') || localStorage.getItem('nnw_checker_v1_11_state') || localStorage.getItem('nnw_checker_v1_10_state') || localStorage.getItem('nnw_checker_v1_9_state') || localStorage.getItem('nnw_checker_v1_8_state') ||
  localStorage.getItem('nnw_checker_v1_7_state') ||
  localStorage.getItem('nnw_checker_v1_6_state');
  if (raw) {
@@ -1234,24 +1234,7 @@ async function fetchWithTimeout(url, options, timeoutMs) {
  }
 }
 
-function formatPostDiagnosticError(err, payloadObj) {
- const act = (payloadObj && payloadObj.action) ? payloadObj.action : 'POST';
- const rawMsg = (err && err.message) ? String(err.message) : String(err || 'Unknown error');
- if (err && err.name === 'AbortError') {
- return '[' + act + '] Timeout selepas 15s (Rangkaian lambat atau Apps Script mengambil masa terlalu lama)';
- }
- if (/failed to fetch/i.test(rawMsg) || /networkerror/i.test(rawMsg)) {
- return '[' + act + '] Rangkaian/CORS/Redirect gagal (Failed to fetch) ke ' + state.scriptUrl +
- ' — Semak Deploy Web App (Anyone), New version, atau sambungan/DNS/Ad-Blocker pelayar';
- }
- return '[' + act + '] ' + rawMsg;
-}
-
-async function postToAppsScript(payloadObj, retries) {
- const maxRetries = typeof retries === 'number' ? retries : 1;
- let lastErr = null;
- for (let attempt = 0; attempt <= maxRetries; attempt++) {
- try {
+async function postToAppsScript(payloadObj) {
  const res = await fetchWithTimeout(state.scriptUrl, {
  method: 'POST',
  redirect: 'follow',
@@ -1259,42 +1242,11 @@ async function postToAppsScript(payloadObj, retries) {
  body: JSON.stringify(payloadObj)
  }, 15000);
  const text = await res.text();
- if (!res.ok) {
- throw new Error('HTTP ' + res.status + ' dari pelayan Apps Script');
- }
  try {
  return JSON.parse(text);
- } catch (parseErr) {
- const snippet = String(text || '').replace(/\s+/g, ' ').slice(0, 120);
- throw new Error('Respons bukan JSON (Semak Deploy: Anyone / New version). Cuplikan: ' + snippet);
+ } catch (e) {
+ throw new Error('Apps Script memulangkan HTML/Ralat (Semak Deploy: Anyone)');
  }
- } catch (err) {
- lastErr = err;
- if (attempt < maxRetries && (err.name === 'AbortError' || /failed to fetch/i.test(String(err.message || '')))) {
- await new Promise(function(resolve) { setTimeout(resolve, 600); });
- continue;
- }
- break;
- }
- }
-
- // Fallback mode: 'no-cors' apabila browser menyekat redirect CORS pada POST (cth. Chrome Android)
- const rawMsg = (lastErr && lastErr.message) ? String(lastErr.message) : '';
- if (/failed to fetch/i.test(rawMsg) || /networkerror/i.test(rawMsg)) {
- try {
- await fetchWithTimeout(state.scriptUrl, {
- method: 'POST',
- mode: 'no-cors',
- headers: { 'Content-Type': 'text/plain;charset=utf-8' },
- body: JSON.stringify(payloadObj)
- }, 15000);
- return { status: 'success', _noCorsFallback: true };
- } catch (noCorsErr) {
- lastErr = noCorsErr;
- }
- }
-
- throw new Error(formatPostDiagnosticError(lastErr, payloadObj));
 }
 
 function setDept(dept) {
@@ -1631,7 +1583,7 @@ async function submitChecking() {
  renderRecords();
  if (state.dept === 'Woven') renderWovenGrid();
  document.getElementById('syncStatusText').textContent = 'Synced • ' + new Date().toLocaleTimeString();
- showToast('Dihantar ' + rows.length + ' baris ke Sheet' + (resp._noCorsFallback ? ' (via no-cors)' : ''));
+ showToast('Dihantar ' + rows.length + ' baris ke Sheet');
  } else {
  throw new Error((resp && resp.message) || 'Ralat dari Apps Script');
  }
@@ -1975,16 +1927,7 @@ function addMasterItem() {
  };
  if (!item.Lot_No && !item.Item_Master) return showToast('Isi sekurang-kurangnya Lot No atau Item Master');
  const key = state.dept === 'Woven' ? 'masterWoven' : 'masterNonWoven';
- const customKey = state.dept === 'Woven' ? 'customLotsWoven' : 'customLotsNonWoven';
  state[key].push(item);
- if (item.Lot_No) {
- const cleanLot = strTrim(item.Lot_No).toUpperCase().replace(/-AL$/i, '');
- const cIdx = state[customKey].findIndex(function(x) {
- return strTrim(x.Lot_No).toUpperCase().replace(/-AL$/i, '') === cleanLot;
- });
- if (cIdx >= 0) state[customKey][cIdx] = Object.assign({}, state[customKey][cIdx], item, { Lot_No: cleanLot });
- else state[customKey].push(Object.assign({}, item, { Lot_No: cleanLot }));
- }
  ['mArticle', 'mItemMaster', 'mItemDesc', 'mLotNo', 'mWidth', 'mMtr', 'mLocation'].forEach(function(id) {
  document.getElementById(id).value = '';
  });
@@ -2124,7 +2067,7 @@ async function syncMasterToSheet(isAuto) {
  const resp = await postToAppsScript({ action: 'saveMaster', dept: state.dept, items: items });
  if (resp && resp.status === 'success') {
  document.getElementById('syncStatusText').textContent = 'Master Synced • ' + new Date().toLocaleTimeString();
- showToast((isAuto ? 'Auto-simpan: ' : '') + 'Master_' + state.dept + ' masuk ke Sheet' + (resp._noCorsFallback ? ' (via no-cors)' : ''));
+ showToast((isAuto ? 'Auto-simpan: ' : '') + 'Master_' + state.dept + ' masuk ke Sheet');
  } else {
  throw new Error((resp && resp.message) || 'Ralat simpan Master');
  }
@@ -2186,28 +2129,10 @@ async function syncTwoWay() {
  }
 
  if (Array.isArray(data.masterWoven)) {
- const prevW = Array.isArray(state.masterWoven) ? state.masterWoven : [];
- const sheetLotsW = new Set(data.masterWoven.map(function(m) { return strTrim(m.Lot_No).toUpperCase().replace(/-AL$/i, ''); }).filter(Boolean));
- const extraLocalW = prevW.filter(function(m) {
- const cl = strTrim(m.Lot_No).toUpperCase().replace(/-AL$/i, '');
- return cl && !sheetLotsW.has(cl);
- });
- state.masterWoven = data.masterWoven.concat(extraLocalW);
- if (extraLocalW.length > 0 && state.scriptUrl) {
- postToAppsScript({ action: 'saveMaster', dept: 'Woven', items: state.masterWoven }, 0).catch(function() {});
- }
+ state.masterWoven = data.masterWoven;
  }
  if (Array.isArray(data.masterNonWoven)) {
- const prevNW = Array.isArray(state.masterNonWoven) ? state.masterNonWoven : [];
- const sheetLotsNW = new Set(data.masterNonWoven.map(function(m) { return strTrim(m.Lot_No).toUpperCase().replace(/-AL$/i, ''); }).filter(Boolean));
- const extraLocalNW = prevNW.filter(function(m) {
- const cl = strTrim(m.Lot_No).toUpperCase().replace(/-AL$/i, '');
- return cl && !sheetLotsNW.has(cl);
- });
- state.masterNonWoven = data.masterNonWoven.concat(extraLocalNW);
- if (extraLocalNW.length > 0 && state.scriptUrl) {
- postToAppsScript({ action: 'saveMaster', dept: 'Non-Woven', items: state.masterNonWoven }, 0).catch(function() {});
- }
+ state.masterNonWoven = data.masterNonWoven;
  }
 
  saveLocal();
@@ -2239,7 +2164,7 @@ function exportBackupJson() {
  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
  const a = document.createElement('a');
  a.href = URL.createObjectURL(blob);
- a.download = 'N&NW_Checker_V1.34_Backup_' + getTodayStr(0).replace(/\//g, '-') + '.json';
+ a.download = 'N&NW_Checker_V1.31_Backup_' + getTodayStr(0).replace(/\//g, '-') + '.json';
  a.click();
 }
 
