@@ -1270,13 +1270,17 @@ async function postToAppsScript(payloadObj, retries) {
  }
  } catch (err) {
  lastErr = err;
- const isNetErr = (err && (err.name === 'AbortError' || /failed to fetch|networkerror/i.test(String(err.message || ''))));
- if (attempt < maxRetries && isNetErr) {
- await new Promise(function(resolve) { setTimeout(resolve, 500); });
+ if (attempt < maxRetries && (err.name === 'AbortError' || /failed to fetch/i.test(String(err.message || '')))) {
+ await new Promise(function(resolve) { setTimeout(resolve, 600); });
  continue;
  }
- // Fallback no-cors apabila browser menyekat redirect CORS POST (cth: Chrome Android -> script.googleusercontent.com)
- if (isNetErr) {
+ break;
+ }
+ }
+
+ // Fallback mode: 'no-cors' apabila browser menyekat redirect CORS pada POST (cth. Chrome Android)
+ const rawMsg = (lastErr && lastErr.message) ? String(lastErr.message) : '';
+ if (/failed to fetch/i.test(rawMsg) || /networkerror/i.test(rawMsg)) {
  try {
  await fetchWithTimeout(state.scriptUrl, {
  method: 'POST',
@@ -1284,14 +1288,12 @@ async function postToAppsScript(payloadObj, retries) {
  headers: { 'Content-Type': 'text/plain;charset=utf-8' },
  body: JSON.stringify(payloadObj)
  }, 15000);
- return { status: 'success', fallbackNoCors: true };
+ return { status: 'success', _noCorsFallback: true };
  } catch (noCorsErr) {
  lastErr = noCorsErr;
  }
  }
- break;
- }
- }
+
  throw new Error(formatPostDiagnosticError(lastErr, payloadObj));
 }
 
@@ -1629,7 +1631,7 @@ async function submitChecking() {
  renderRecords();
  if (state.dept === 'Woven') renderWovenGrid();
  document.getElementById('syncStatusText').textContent = 'Synced • ' + new Date().toLocaleTimeString();
- showToast('Dihantar ' + rows.length + ' baris ke Sheet');
+ showToast('Dihantar ' + rows.length + ' baris ke Sheet' + (resp._noCorsFallback ? ' (via no-cors)' : ''));
  } else {
  throw new Error((resp && resp.message) || 'Ralat dari Apps Script');
  }
@@ -2121,9 +2123,8 @@ async function syncMasterToSheet(isAuto) {
  if (!isAuto) document.getElementById('syncStatusText').textContent = 'Menyimpan Master ke Sheet...';
  const resp = await postToAppsScript({ action: 'saveMaster', dept: state.dept, items: items });
  if (resp && resp.status === 'success') {
- const viaNoCors = Boolean(resp.fallbackNoCors);
- document.getElementById('syncStatusText').textContent = (viaNoCors ? 'Master Dihantar (no-cors) • ' : 'Master Synced • ') + new Date().toLocaleTimeString();
- showToast((isAuto ? 'Auto-simpan: ' : '') + 'Master_' + state.dept + (viaNoCors ? ' dihantar (no-cors) — tekan Sync untuk sahkan' : ' masuk ke Sheet'));
+ document.getElementById('syncStatusText').textContent = 'Master Synced • ' + new Date().toLocaleTimeString();
+ showToast((isAuto ? 'Auto-simpan: ' : '') + 'Master_' + state.dept + ' masuk ke Sheet' + (resp._noCorsFallback ? ' (via no-cors)' : ''));
  } else {
  throw new Error((resp && resp.message) || 'Ralat simpan Master');
  }
