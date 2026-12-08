@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>N&NW Checker V1.31</title>
+<title>N&NW Checker V1.32</title>
 <style>
  :root {
  --primary: #1d4ed8;
@@ -183,8 +183,12 @@
  background: var(--primary-light); border-color: var(--primary);
  }
  .lot-sheet-num {
- font-size: 20px; font-weight: 900; color: #e11d48; letter-spacing: -0.3px;
+ font-size: 18px; font-weight: 900; color: #e11d48; letter-spacing: -0.3px;
  white-space: nowrap; flex-shrink: 0;
+ }
+ .lot-sheet-num.no-lot {
+ font-size: 12px; color: #d97706; background: #fef3c7; border: 1px solid #fde68a;
+ padding: 4px 8px; border-radius: 8px;
  }
 
  /* Woven Roll Grid 001-050 */
@@ -293,7 +297,7 @@
 
 <div class="topbar">
  <div>
- <h1>N&amp;NW Checker <span style="font-size:11px;opacity:0.85;">V1.31</span></h1>
+ <h1>N&amp;NW Checker <span style="font-size:11px;opacity:0.85;">V1.32</span></h1>
  <small id="syncStatusText">Sedia • Auto-Save Local + Google Sheet</small>
  </div>
  <div style="display:flex;gap:6px;">
@@ -550,7 +554,7 @@
 <div id="lotSheetModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeLotSheetModal()">
  <div class="modal-box">
  <div class="modal-head">
- <h3>Tukar Lot Aktif (<span id="lotSheetDeptName">WOVEN</span>)</h3>
+ <h3>Tukar Lot / Item Aktif (<span id="lotSheetDeptName">WOVEN</span>)</h3>
  <div style="display:flex;gap:6px;align-items:center;">
  <button type="button" class="btn btn-secondary btn-sm" style="width:auto;" onclick="clearActiveLotForDept()">Kosongkan</button>
  <button type="button" class="btn btn-primary btn-sm" style="width:auto;" onclick="closeLotSheetModal(); openNewLotModal();">+ Lot Baru</button>
@@ -631,13 +635,16 @@
 
 <script>
 const DEFAULT_EXEC_URL = 'https://script.google.com/macros/s/AKfycbyv19BOvudws6zBze1jreNX0bSW_AUxCACOaphflGEOLT2YNNQeNq39Icxwd3fdSBHaSw/exec';
-const STORAGE_KEY = 'nnw_checker_v1_31_state';
+const STORAGE_KEY = 'nnw_checker_v1_32_state';
 const TAB_CHAR = String.fromCharCode(9);
 const NEWLINE_CHAR = String.fromCharCode(10);
 
 let isSubmitting = false;
 let isSyncing = false;
 let isEditingExistingLot = false;
+let editingOrigLotNo = '';
+let editingOrigItemMaster = '';
+let editingOrigArticle = '';
 
 function emptyLotForm(defaultMtr) {
  return {
@@ -657,7 +664,6 @@ let state = {
  tgBotToken: '',
  tgChatId: '',
  wovenMax: 30,
- // Drafts saved per Lot key: { "Woven|V000001": { rolls: ["016","017","018"], alRoll: "", alMtr: "140" }, "Non-Woven|NW100": { rolls: ["101","102"] } }
  draftsByLot: {},
  selectedWovenRolls: [],
  selectedNonWovenRolls: [],
@@ -676,7 +682,6 @@ window.addEventListener('error', function(ev) {
  showError('Ralat Skrip: ' + (ev.message || 'Unknown error'));
 });
 
-/* Warn browser only if there are unsaved drafts or pending rows */
 window.addEventListener('beforeunload', function(e) {
  saveDraftState();
  const hasDraft = getTotalDraftCount() > 0;
@@ -749,7 +754,6 @@ function restoreDraftForActiveLot() {
  const alMtrSel = document.getElementById('wovenAlMtr');
  if (alSel) alSel.value = (draft && draft.alRoll) ? draft.alRoll : '';
  if (alMtrSel && draft && draft.alMtr) alMtrSel.value = draft.alMtr;
- // Pastikan wovenMax cukup besar untuk paparkan nombor roll dalam draf
  state.selectedWovenRolls.forEach(function(code) {
  const n = parseInt(code, 10);
  if (!isNaN(n) && n > state.wovenMax && n <= 50) {
@@ -831,9 +835,10 @@ function saveLocal() {
 function loadLocal() {
  try {
  const raw = localStorage.getItem(STORAGE_KEY) ||
- localStorage.getItem('nnw_checker_v1_30_state') || localStorage.getItem('nnw_checker_v1_29_state') || localStorage.getItem('nnw_checker_v1_28_state') || localStorage.getItem('nnw_checker_v1_20_state') || localStorage.getItem('nnw_checker_v1_19_state') || localStorage.getItem('nnw_checker_v1_18_state') || localStorage.getItem('nnw_checker_v1_17_state') || localStorage.getItem('nnw_checker_v1_16_state') || localStorage.getItem('nnw_checker_v1_15_state') || localStorage.getItem('nnw_checker_v1_14_state') || localStorage.getItem('nnw_checker_v1_13_state') || localStorage.getItem('nnw_checker_v1_12_state') || localStorage.getItem('nnw_checker_v1_11_state') || localStorage.getItem('nnw_checker_v1_10_state') || localStorage.getItem('nnw_checker_v1_9_state') || localStorage.getItem('nnw_checker_v1_8_state') ||
- localStorage.getItem('nnw_checker_v1_7_state') ||
- localStorage.getItem('nnw_checker_v1_6_state');
+ localStorage.getItem('nnw_checker_v1_31_state') ||
+ localStorage.getItem('nnw_checker_v1_30_state') ||
+ localStorage.getItem('nnw_checker_v1_29_state') ||
+ localStorage.getItem('nnw_checker_v1_28_state');
  if (raw) {
  const parsed = JSON.parse(raw);
  if (parsed && typeof parsed === 'object') {
@@ -873,6 +878,26 @@ function setActiveLotObj(obj) {
  else state.activeLotNonWoven = obj;
 }
 
+function hasLotOrItemIdentity(obj) {
+ if (!obj) return false;
+ return Boolean(strTrim(obj.Lot_No) || strTrim(obj.Item_Master) || strTrim(obj.Article));
+}
+
+function isSameOptionItem(a, b) {
+ if (!a || !b) return false;
+ const lotA = strTrim(a.Lot_No).toUpperCase().replace(/-AL$/i, '');
+ const lotB = strTrim(b.Lot_No).toUpperCase().replace(/-AL$/i, '');
+ if (lotA && lotB) return lotA === lotB;
+ if (!lotA && !lotB) {
+ const imA = strTrim(a.Item_Master).toUpperCase();
+ const imB = strTrim(b.Item_Master).toUpperCase();
+ const artA = strTrim(a.Article).toUpperCase();
+ const artB = strTrim(b.Article).toUpperCase();
+ return imA === imB && artA === artB;
+ }
+ return false;
+}
+
 function getRollCountsForLot(dept, lotNo) {
  const cleanTarget = strTrim(lotNo).toUpperCase().replace(/-AL$/i, '');
  if (!cleanTarget) return { synced: 0, pending: 0, draft: 0 };
@@ -900,9 +925,14 @@ function getCombinedLotOptionsForDept() {
 
  function upsertLot(it, sourceLabel) {
  const cleanLot = strTrim(it.Lot_No).toUpperCase().replace(/-AL$/i, '');
- if (!cleanLot) return;
- if (map.has(cleanLot)) {
- const ex = map.get(cleanLot);
+ const art = strTrim(it.Article).toUpperCase();
+ const im = strTrim(it.Item_Master).toUpperCase();
+ if (!cleanLot && !art && !im) return;
+
+ const mapKey = cleanLot ? ('LOT|' + cleanLot) : ('MASTER|' + art + '|' + im);
+
+ if (map.has(mapKey)) {
+ const ex = map.get(mapKey);
  if (!ex.Article && it.Article) ex.Article = it.Article;
  if (!ex.Item_Master && it.Item_Master) ex.Item_Master = it.Item_Master;
  if (!ex.Item_Description && it.Item_Description) ex.Item_Description = it.Item_Description;
@@ -910,8 +940,8 @@ function getCombinedLotOptionsForDept() {
  if (it.MTR) ex.MTR = Number(it.MTR);
  if (!ex.Location && it.Location) ex.Location = it.Location;
  } else {
- const c = getRollCountsForLot(state.dept, cleanLot);
- map.set(cleanLot, {
+ const c = cleanLot ? getRollCountsForLot(state.dept, cleanLot) : { synced: 0, pending: 0, draft: 0 };
+ map.set(mapKey, {
  Lot_No: cleanLot,
  Article: it.Article || '',
  Item_Master: it.Item_Master || '',
@@ -932,7 +962,11 @@ function getCombinedLotOptionsForDept() {
  logList.forEach(function(r) { upsertLot(r, 'Log Aktif'); });
 
  return Array.from(map.values()).sort(function(a, b) {
- return a.Lot_No.localeCompare(b.Lot_No, undefined, { numeric: true, sensitivity: 'base' });
+ if (a.Lot_No && !b.Lot_No) return -1;
+ if (!a.Lot_No && b.Lot_No) return 1;
+ const keyA = a.Lot_No || a.Article || a.Item_Master;
+ const keyB = b.Lot_No || b.Article || b.Item_Master;
+ return keyA.localeCompare(keyB, undefined, { numeric: true, sensitivity: 'base' });
  });
 }
 
@@ -947,11 +981,24 @@ function updateLotHeaderDisplay() {
  const loc = strTrim(it.Location);
 
  document.getElementById('dispArticle').textContent = article || state.dept.toUpperCase();
- document.getElementById('dispLotNo').textContent = lot ? (lot + ' ▾') : 'Pilih Lot ▾';
+ const dispLotEl = document.getElementById('dispLotNo');
+ if (lot) {
+ dispLotEl.textContent = lot + ' ▾';
+ dispLotEl.style.borderColor = 'var(--primary-border)';
+ dispLotEl.style.color = 'var(--primary)';
+ } else if (article || itemMaster) {
+ dispLotEl.textContent = 'Isi Lot No ▾';
+ dispLotEl.style.borderColor = '#f59e0b';
+ dispLotEl.style.color = '#b45309';
+ } else {
+ dispLotEl.textContent = 'Pilih Lot ▾';
+ dispLotEl.style.borderColor = 'var(--primary-border)';
+ dispLotEl.style.color = 'var(--primary)';
+ }
 
  const line1Parts = [itemMaster, width ? ('W: ' + width) : '', mtr ? (mtr + 'm') : ''].filter(Boolean);
  document.getElementById('dispMetaLine1').textContent = line1Parts.length > 0 ? line1Parts.join(' • ') : '-';
- document.getElementById('dispMetaLine2').textContent = desc || 'Tap Lot di bawah atau + Lot untuk pilih Lot';
+ document.getElementById('dispMetaLine2').textContent = desc || ((!lot && (article || itemMaster)) ? 'Tap "Edit Lot" atau "Isi Lot No" untuk masukkan Lot No sebelum Checking' : 'Tap Lot di bawah atau + Lot untuk pilih Lot');
  document.getElementById('dispMtr').textContent = mtr;
  document.getElementById('dispLocation').textContent = loc || '-';
  document.getElementById('previewAlLot').textContent = lot ? (lot + '-AL') : 'Lot-AL';
@@ -976,7 +1023,8 @@ function updateLotHeaderDisplay() {
  }
 
  const rollInfo = lot ? (' (' + counts.synced + ' roll' + (counts.draft > 0 ? (' +' + counts.draft + ' draf') : '') + ')') : '';
- document.getElementById('thumbLotLabel').textContent = lot ? (lot + rollInfo) : ('Pilih Lot ' + state.dept);
+ const thumbName = lot || (article ? (article + ' (Tiada Lot)') : ('Pilih Lot ' + state.dept));
+ document.getElementById('thumbLotLabel').textContent = lot ? (lot + rollInfo) : thumbName;
 }
 
 /* THUMB-ZONE LOT SWITCHER */
@@ -987,11 +1035,11 @@ function switchRelativeLot(step) {
  openNewLotModal();
  return;
  }
- const curLot = strTrim(getActiveLotObj().Lot_No).toUpperCase();
- const idx = list.findIndex(function(x) { return x.Lot_No === curLot; });
+ const curObj = getActiveLotObj();
+ const idx = list.findIndex(function(x) { return isSameOptionItem(x, curObj); });
  const nextIdx = idx === -1 ? 0 : (idx + step + list.length) % list.length;
  selectLotFromSheet(list[nextIdx]);
- showToast('Lot aktif: ' + list[nextIdx].Lot_No);
+ showToast('Item aktif: ' + (list[nextIdx].Lot_No || list[nextIdx].Article || list[nextIdx].Item_Master));
 }
 
 function clearActiveLotForDept() {
@@ -1025,7 +1073,7 @@ function closeLotSheetModal() {
 function renderLotSheetList() {
  const box = document.getElementById('lotSheetList');
  const q = strTrim(document.getElementById('lotSheetSearchInput').value).toLowerCase();
- const curLot = strTrim(getActiveLotObj().Lot_No).toUpperCase();
+ const curObj = getActiveLotObj();
 
  const items = getCombinedLotOptionsForDept().filter(function(it) {
  if (!q) return true;
@@ -1037,13 +1085,13 @@ function renderLotSheetList() {
  if (items.length === 0) {
  const empty = document.createElement('div');
  empty.style.cssText = 'text-align:center;padding:20px;font-size:12px;color:#64748b;border:1px dashed #cbd5e1;border-radius:12px;';
- empty.textContent = 'Tiada Lot ditemui dalam ' + state.dept + '. Tekan "+ Lot Baru" di atas.';
+ empty.textContent = 'Tiada Lot atau Master ditemui dalam ' + state.dept + '. Tekan "+ Lot Baru" di atas.';
  box.appendChild(empty);
  return;
  }
 
  items.forEach(function(it) {
- const isActive = it.Lot_No === curLot;
+ const isActive = isSameOptionItem(it, curObj);
  const btn = document.createElement('button');
  btn.type = 'button';
  btn.className = 'lot-sheet-item' + (isActive ? ' active-lot' : '');
@@ -1066,10 +1114,17 @@ function renderLotSheetList() {
  topRow.appendChild(locBadge);
  }
 
+ if (it.Lot_No) {
  const sheetBadge = document.createElement('span');
  sheetBadge.style.cssText = 'background:#dcfce7;color:#15803d;border:1px solid #86efac;padding:2px 7px;border-radius:6px;font-size:11px;font-weight:800;';
  sheetBadge.textContent = 'Sheet: ' + it.syncedCount + ' roll';
  topRow.appendChild(sheetBadge);
+ } else {
+ const mBadge = document.createElement('span');
+ mBadge.style.cssText = 'background:#f1f5f9;color:#475569;border:1px solid #cbd5e1;padding:2px 7px;border-radius:6px;font-size:11px;font-weight:800;';
+ mBadge.textContent = 'Master Preset';
+ topRow.appendChild(mBadge);
+ }
 
  if (it.draftCount > 0) {
  const dBadge = document.createElement('span');
@@ -1084,15 +1139,15 @@ function renderLotSheetList() {
 
  const sub2 = document.createElement('div');
  sub2.style.cssText = 'font-size:11px;font-weight:800;margin-top:3px;color:' + (isActive ? 'var(--primary)' : '#64748b') + ';';
- sub2.textContent = isActive ? '● AKTIF' : 'Pilih →';
+ sub2.textContent = it.Lot_No ? (isActive ? '● AKTIF' : 'Pilih →') : 'Tap untuk masukkan Lot No →';
 
  left.appendChild(topRow);
  left.appendChild(sub1);
  left.appendChild(sub2);
 
  const right = document.createElement('div');
- right.className = 'lot-sheet-num mono';
- right.textContent = it.Lot_No;
+ right.className = 'lot-sheet-num mono' + (it.Lot_No ? '' : ' no-lot');
+ right.textContent = it.Lot_No || '+ Lot No';
 
  btn.appendChild(left);
  btn.appendChild(right);
@@ -1100,6 +1155,10 @@ function renderLotSheetList() {
  btn.onclick = function() {
  selectLotFromSheet(it);
  closeLotSheetModal();
+ if (!it.Lot_No) {
+ openEditActiveLotModal();
+ showToast('Sila masukkan Lot No untuk ' + (it.Article || it.Item_Master));
+ }
  };
  box.appendChild(btn);
  });
@@ -1131,7 +1190,7 @@ function populateModalMasterSelect() {
  list.forEach(function(m, idx) {
  const opt = document.createElement('option');
  opt.value = String(idx);
- opt.textContent = [m.Lot_No, m.Article, m.Item_Master].filter(Boolean).join(' • ');
+ opt.textContent = [m.Lot_No || '(Tiada Lot)', m.Article, m.Item_Master].filter(Boolean).join(' • ');
  sel.appendChild(opt);
  });
 }
@@ -1154,6 +1213,9 @@ function applyModalMasterPreset() {
 function openNewLotModal() {
  saveDraftState();
  isEditingExistingLot = false;
+ editingOrigLotNo = '';
+ editingOrigItemMaster = '';
+ editingOrigArticle = '';
  document.getElementById('lotFormModalTitle').textContent = 'Tambah Lot Baru (' + state.dept + ')';
  populateModalMasterSelect();
  document.getElementById('modalLotNo').value = '';
@@ -1168,11 +1230,14 @@ function openNewLotModal() {
 
 function openEditActiveLotModal() {
  const it = getActiveLotObj();
- if (!it.Lot_No) {
+ if (!hasLotOrItemIdentity(it)) {
  openNewLotModal();
  return;
  }
  isEditingExistingLot = true;
+ editingOrigLotNo = strTrim(it.Lot_No).toUpperCase();
+ editingOrigItemMaster = strTrim(it.Item_Master).toUpperCase();
+ editingOrigArticle = strTrim(it.Article).toUpperCase();
  document.getElementById('lotFormModalTitle').textContent = 'Edit Lot (' + state.dept + ')';
  populateModalMasterSelect();
  document.getElementById('modalLotNo').value = it.Lot_No || '';
@@ -1206,20 +1271,43 @@ function saveLotFormModal() {
  Location: strTrim(document.getElementById('modalLocation').value).toUpperCase()
  };
 
- const customKey = state.dept === 'Woven' ? 'customLotsWoven' : 'customLotsNonWoven';
- const idx = state[customKey].findIndex(function(x) { return x.Lot_No === lotNo; });
+ const isWoven = state.dept === 'Woven';
+ const customKey = isWoven ? 'customLotsWoven' : 'customLotsNonWoven';
+ const masterKey = isWoven ? 'masterWoven' : 'masterNonWoven';
+
+ const idx = state[customKey].findIndex(function(x) { return strTrim(x.Lot_No).toUpperCase() === lotNo; });
  if (idx >= 0) state[customKey][idx] = newObj;
  else state[customKey].push(newObj);
+
+ // Selaraskan juga dengan Master jika sepadan dengan Lot / Item Master / Article yang sedang diedit
+ let masterUpdated = false;
+ const mIdx = state[masterKey].findIndex(function(m) {
+ const mLot = strTrim(m.Lot_No).toUpperCase();
+ const mIm = strTrim(m.Item_Master).toUpperCase();
+ const mArt = strTrim(m.Article).toUpperCase();
+ if (mLot && (mLot === lotNo || (editingOrigLotNo && mLot === editingOrigLotNo))) return true;
+ if (!mLot && editingOrigItemMaster && mIm === editingOrigItemMaster && mArt === editingOrigArticle) return true;
+ return false;
+ });
+ if (mIdx >= 0) {
+ state[masterKey][mIdx] = Object.assign({}, newObj);
+ masterUpdated = true;
+ }
 
  setActiveLotObj(newObj);
  restoreDraftForActiveLot();
  saveLocal();
  updateLotHeaderDisplay();
- if (state.dept === 'Woven') renderWovenGrid();
+ if (isWoven) renderWovenGrid();
  else renderNonWovenChips();
+ renderMasterTable();
  updateSummary();
  closeLotFormModal();
  showToast('Lot ' + lotNo + ' sedia digunakan');
+
+ if (masterUpdated && state.scriptUrl) {
+ syncMasterToSheet(true);
+ }
 }
 
 async function fetchWithTimeout(url, options, timeoutMs) {
@@ -1264,7 +1352,7 @@ function setDept(dept) {
  document.getElementById('wovenPickerCard').style.display = dept === 'Woven' ? 'block' : 'none';
  document.getElementById('nonWovenPickerCard').style.display = dept === 'Non-Woven' ? 'block' : 'none';
 
- if (!getActiveLotObj().Lot_No) {
+ if (!hasLotOrItemIdentity(getActiveLotObj())) {
  const list = getCombinedLotOptionsForDept();
  if (list.length > 0) {
  setActiveLotObj({
@@ -1279,7 +1367,6 @@ function setDept(dept) {
  }
  }
 
- // Pulihkan draf roll bagi Lot & Dept aktif (supaya tidak hilang selepas refresh)
  restoreDraftForActiveLot();
  updateLotHeaderDisplay();
 
@@ -1504,8 +1591,9 @@ async function submitChecking() {
  const lotObj = getActiveLotObj();
  const lot = strTrim(lotObj.Lot_No);
  if (!lot) {
- openNewLotModal();
- return showToast('Sila pilih atau tambah Lot No dahulu');
+ if (hasLotOrItemIdentity(lotObj)) openEditActiveLotModal();
+ else openNewLotModal();
+ return showToast('Sila masukkan Lot No dahulu');
  }
 
  const article = strTrim(lotObj.Article);
@@ -1564,7 +1652,6 @@ async function submitChecking() {
  if (btn) btn.disabled = true;
 
  try {
- // Kosongkan draf selepas rekod dipindahkan ke log
  clearCurrentSelection();
  saveLocal();
  updateLotHeaderDisplay();
@@ -2164,7 +2251,7 @@ function exportBackupJson() {
  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
  const a = document.createElement('a');
  a.href = URL.createObjectURL(blob);
- a.download = 'N&NW_Checker_V1.31_Backup_' + getTodayStr(0).replace(/\//g, '-') + '.json';
+ a.download = 'N&NW_Checker_V1.32_Backup_' + getTodayStr(0).replace(/\//g, '-') + '.json';
  a.click();
 }
 
