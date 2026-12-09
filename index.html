@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>N&NW Checker V2.6</title>
+<title>N&NW Checker V2.7</title>
 <style>
  :root {
  --primary: #1d4ed8;
@@ -206,7 +206,7 @@
  .roll-box.selected { background: var(--primary); color: #fff; border-color: var(--primary); }
  .roll-box.selected-al { background: var(--al-color); color: #fff; border-color: var(--al-color); }
  .roll-box.locked {
- background: #e2e8f0; color: #94a3b8; border-color: #cbd5e1; cursor: not-allowed;
+ background: #fef2f2; color: #991b1b; border-color: #fca5a5; cursor: not-allowed;
  text-decoration: line-through;
  }
  .al-badge {
@@ -219,6 +219,10 @@
  }
  .draft-badge {
  position: absolute; top: -5px; left: -4px; background: #0284c7; color: #fff;
+ font-size: 8px; padding: 1px 4px; border-radius: 4px; font-weight: 800;
+ }
+ .excel-badge {
+ position: absolute; top: -5px; left: -4px; background: #dc2626; color: #fff;
  font-size: 8px; padding: 1px 4px; border-radius: 4px; font-weight: 800;
  }
  .legend-bar {
@@ -312,7 +316,7 @@
 
 <div class="topbar">
  <div>
- <h1>N&amp;NW Checker <span style="font-size:11px;opacity:0.85;">V2.6</span></h1>
+ <h1>N&amp;NW Checker <span style="font-size:11px;opacity:0.85;">V2.7</span></h1>
  <small id="syncStatusText">Sedia • Auto-Save Local + Google Sheet</small>
  </div>
  <div style="display:flex;gap:6px;">
@@ -395,7 +399,7 @@
  <div class="legend-bar">
  <span><i class="legend-dot" style="background:#1d4ed8;"></i>Draf Dipilih (Selamat Refresh)</span>
  <span><i class="legend-dot" style="background:#fefce8;border:1px solid #facc15;"></i>Sudah di Sheet</span>
- <span><i class="legend-dot" style="background:#e2e8f0;border:1px solid #cbd5e1;"></i>Locked (Excel)</span>
+ <span><i class="legend-dot" style="background:#dc2626;"></i>Locked (EXCEL)</span>
  </div>
  </div>
 
@@ -657,7 +661,7 @@
 
 <script>
 const DEFAULT_EXEC_URL = 'https://script.google.com/macros/s/AKfycbyv19BOvudws6zBze1jreNX0bSW_AUxCACOaphflGEOLT2YNNQeNq39Icxwd3fdSBHaSw/exec';
-const STORAGE_KEY = 'nnw_checker_v2_6_state';
+const STORAGE_KEY = 'nnw_checker_v2_7_state';
 const TAB_CHAR = String.fromCharCode(9);
 const NEWLINE_CHAR = String.fromCharCode(10);
 
@@ -873,6 +877,7 @@ function saveLocal() {
 function loadLocal() {
  try {
  const raw = localStorage.getItem(STORAGE_KEY) ||
+ localStorage.getItem('nnw_checker_v2_6_state') ||
  localStorage.getItem('nnw_checker_v2_5_state') ||
  localStorage.getItem('nnw_checker_v2_4_state') ||
  localStorage.getItem('nnw_checker_v2_3_state') ||
@@ -1515,7 +1520,12 @@ function renderWovenGrid() {
  div.className = cls;
  div.textContent = code;
 
- if (isSelected) {
+ if (isLocked) {
+ const eb = document.createElement('span');
+ eb.className = 'excel-badge';
+ eb.textContent = 'EXCEL';
+ div.appendChild(eb);
+ } else if (isSelected) {
  const db = document.createElement('span');
  db.className = 'draft-badge';
  db.textContent = 'DRAF';
@@ -2601,7 +2611,7 @@ function exportBackupJson() {
  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
  const a = document.createElement('a');
  a.href = URL.createObjectURL(blob);
- a.download = 'N&NW_Checker_V2.6_Backup_' + getTodayStr(0).replace(/\//g, '-') + '.json';
+ a.download = 'N&NW_Checker_V2.7_Backup_' + getTodayStr(0).replace(/\//g, '-') + '.json';
  a.click();
 }
 
