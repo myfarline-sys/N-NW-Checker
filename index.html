@@ -351,13 +351,15 @@
  </div>
  <div class="lot-meta-line1 mono" id="dispMetaLine1">-</div>
  <div class="lot-meta-line2" id="dispMetaLine2">Tap Lot di bawah atau + Lot untuk pilih Lot</div>
- <div class="lot-chips-row">
+ <!-- Dalam .lot-chips-row pada kad lot tab 1. Checking -->
+<div class="lot-chips-row">
  <span class="info-chip mono">MTR: <b id="dispMtr">100</b></span>
  <span class="info-chip mono">Location: <b id="dispLocation">-</b></span>
  <span class="info-chip-sheet mono" id="dispSyncedChip">Sheet: <b id="dispSyncedCount">0</b> Roll</span>
+ <span class="info-chip-sheet mono" id="dispExcelChip" style="background:#e0f2fe;border-color:#7dd3fc;color:#0369a1;">Excel: <b id="dispExcelCount">0</b> Roll</span>
  <span class="info-chip-draft mono hidden" id="dispDraftChip">Draf: <b id="dispDraftCount">0</b></span>
  <span class="info-chip-pending mono hidden" id="dispPendingChip">Pending: <b id="dispPendingCount">0</b></span>
- </div>
+</div>
  </div>
 
  <div class="lot-actions-col">
@@ -940,23 +942,24 @@ function isSameOptionItem(a, b) {
 
 function getRollCountsForLot(dept, lotNo) {
  const cleanTarget = strTrim(lotNo).toUpperCase().replace(/-AL$/i, '');
- if (!cleanTarget) return { synced: 0, pending: 0, draft: 0 };
+ if (!cleanTarget) return { synced: 0, excel: 0, pending: 0, draft: 0 };
  const logList = dept === 'Woven' ? state.logWoven : state.logNonWoven;
  let synced = 0;
+ let excel = 0;
  let pending = 0;
  logList.forEach(function(r) {
  const rLot = strTrim(r.Lot_No).toUpperCase().replace(/-AL$/i, '');
  if (rLot === cleanTarget) {
  if (r._pending) pending += 1;
  else synced += 1;
+ if (isRowExcelCopied(dept, r)) excel += 1;
  }
  });
  const dKey = getDraftKey(dept, cleanTarget);
  const dObj = (state.draftsByLot && dKey) ? state.draftsByLot[dKey] : null;
  const draft = (dObj && Array.isArray(dObj.rolls)) ? dObj.rolls.length : 0;
- return { synced: synced, pending: pending, draft: draft };
+ return { synced: synced, excel: excel, pending: pending, draft: draft };
 }
-
 function getCombinedLotOptionsForDept() {
  const masterList = state.dept === 'Woven' ? state.masterWoven : state.masterNonWoven;
  const customList = state.dept === 'Woven' ? state.customLotsWoven : state.customLotsNonWoven;
@@ -1045,6 +1048,7 @@ function updateLotHeaderDisplay() {
 
  const counts = getRollCountsForLot(state.dept, lot);
  document.getElementById('dispSyncedCount').textContent = counts.synced;
+ document.getElementById('dispExcelCount').textContent = counts.excel;
 
  const draftChip = document.getElementById('dispDraftChip');
  if (counts.draft > 0) {
@@ -1062,11 +1066,10 @@ function updateLotHeaderDisplay() {
  pendChip.classList.add('hidden');
  }
 
- const rollInfo = lot ? (' (' + counts.synced + ' roll' + (counts.draft > 0 ? (' +' + counts.draft + ' draf') : '') + ')') : '';
+ const rollInfo = lot ? (' (' + counts.synced + ' roll • ' + counts.excel + ' excel' + (counts.draft > 0 ? (' +' + counts.draft + ' draf') : '') + ')') : '';
  const thumbName = lot || (article ? (article + ' (Tiada Lot)') : ('Pilih Lot ' + state.dept));
  document.getElementById('thumbLotLabel').textContent = lot ? (lot + rollInfo) : thumbName;
 }
-
 function switchRelativeLot(step) {
  saveDraftState();
  const list = getCombinedLotOptionsForDept();
