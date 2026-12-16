@@ -12,7 +12,7 @@
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>N&NW Checker V2.7</title>
+<title>N&NW Checker V2.8</title>
 <style>
  :root {
  --primary: #1d4ed8;
@@ -84,7 +84,6 @@
  }
  input:focus, select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary-light); }
 
- /* Clean Lot Info Card */
  .lot-summary-top {
  display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;
  }
@@ -140,7 +139,6 @@
  border: 1px solid var(--border); color: var(--text);
  }
 
- /* Thumb-Zone Lot Switcher Bar */
  .thumb-bar {
  position: fixed; bottom: 56px; left: 0; right: 0; z-index: 45;
  padding: 0 12px 6px; pointer-events: none;
@@ -163,7 +161,6 @@
  display: flex; align-items: center; justify-content: center; gap: 6px;
  }
 
- /* Bottom Sheet Modal */
  .modal-backdrop {
  position: fixed; inset: 0; z-index: 90; background: rgba(15, 23, 42, 0.58);
  display: flex; align-items: flex-end; justify-content: center; padding: 10px;
@@ -200,7 +197,6 @@
  padding: 4px 8px; border-radius: 8px;
  }
 
- /* Woven Roll Grid 001-050 */
  .roll-grid {
  display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 8px;
  }
@@ -286,7 +282,6 @@
  .pill-unexcel { background: #fef3c7; color: #b45309; }
  .pill-synced { background: #dcfce7; color: #15803d; }
 
- /* Bottom Nav */
  .bottom-nav {
  position: fixed; bottom: 0; left: 0; right: 0; height: 54px; background: #fff;
  border-top: 1px solid #cbd5e1; display: grid; grid-template-columns: repeat(3, 1fr); z-index: 50;
@@ -325,8 +320,8 @@
 
 <div class="topbar">
  <div>
- <h1>N&amp;NW Checker <span style="font-size:11px;opacity:0.85;">V2.7</span></h1>
- <small id="syncStatusText">Sedia • Auto-Save Local + Google Sheet</small>
+ <h1>N&amp;NW Checker <span style="font-size:11px;opacity:0.85;">V2.8</span></h1>
+ <small id="syncStatusText">Sedia • Auto-Save Local + Sheet (A:L)</small>
  </div>
  <div style="display:flex;gap:6px;">
  <button class="sync-btn" type="button" onclick="openNewLotModal()">+ Lot</button>
@@ -343,7 +338,6 @@
 <div id="toast" class="toast"></div>
 
 <div id="pane-checking" class="tab-pane active container">
- <!-- CLEAN COMPACT LOT CARD WITH SYNCED & DRAFT COUNTS -->
  <div class="card">
  <div class="lot-summary-top">
  <div style="flex:1;min-width:0;">
@@ -375,7 +369,6 @@
  </div>
  </div>
 
- <!-- WOVEN ROLL PICKER -->
  <div id="wovenPickerCard" class="card">
  <div class="card-title">
  <span>Pilih Roll Woven (001 – <span id="lblMaxWoven">030</span>)</span>
@@ -412,7 +405,6 @@
  </div>
  </div>
 
- <!-- NON-WOVEN ROLL PICKER -->
  <div id="nonWovenPickerCard" class="card" style="display:none;">
  <div class="card-title">
  <span>Input Roll Non-Woven (1000++ Support)</span>
@@ -447,7 +439,6 @@
  </div>
  </div>
 
- <!-- SUBMIT BAR -->
  <div class="card">
  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
  <div>
@@ -476,7 +467,7 @@
 
  <div style="display:flex;gap:6px;margin-bottom:8px;">
  <input type="text" id="recSearchLot" placeholder="Cari Lot No..." oninput="renderRecords()">
- <button type="button" class="btn btn-success btn-sm" style="white-space:nowrap;" onclick="copyForExcel()">Copy Excel (TSV)</button>
+ <button type="button" class="btn btn-success btn-sm" style="white-space:nowrap;" onclick="copyForExcel()">Copy Excel (B:J)</button>
  <button type="button" class="btn btn-primary btn-sm" style="width:auto;white-space:nowrap;" onclick="printA4Verification()">Cetak A4</button>
  </div>
 
@@ -493,17 +484,17 @@
  <table>
  <thead>
  <tr>
- <th>Status Excel</th>
- <th>Article</th>
- <th>Item_Master</th>
- <th>Description</th>
- <th>Lot_No</th>
- <th>Roll</th>
- <th>Width</th>
- <th>MTR</th>
- <th>Location</th>
- <th>Date</th>
- <th>Upd</th>
+ <th>Upd (A)</th>
+ <th>STOCK IN (B)</th>
+ <th>Location (C)</th>
+ <th>ARTICLE (D)</th>
+ <th>Item Master (E)</th>
+ <th>Descriptions (F)</th>
+ <th>Lot No (G)</th>
+ <th>Roll No (H)</th>
+ <th>WIDTH (I)</th>
+ <th>MTR (J)</th>
+ <th>Sync (K)</th>
  <th>Aksi</th>
  </tr>
  </thead>
@@ -573,7 +564,6 @@
  </div>
 </div>
 
-<!-- THUMB-ZONE LOT SWITCHER BAR -->
 <div id="thumbLotSwitcherBar" class="thumb-bar">
  <div class="thumb-inner">
  <button type="button" class="thumb-nav-btn" onclick="switchRelativeLot(-1)">◀ Sebelum</button>
@@ -585,7 +575,6 @@
  </div>
 </div>
 
-<!-- MODAL: QUICK LOT SHEET -->
 <div id="lotSheetModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeLotSheetModal()">
  <div class="modal-box">
  <div class="modal-head">
@@ -603,7 +592,6 @@
  </div>
 </div>
 
-<!-- MODAL: NEW / EDIT LOT -->
 <div id="lotFormModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeLotFormModal()">
  <div class="modal-box">
  <div class="modal-head">
@@ -621,11 +609,11 @@
  <div class="grid-2" style="margin-bottom:8px;">
  <div>
  <label>Lot No *</label>
- <input type="text" id="modalLotNo" class="mono" placeholder="Cth: V000001" style="font-weight:800;text-transform:uppercase;">
+ <input type="text" id="modalLotNo" class="mono" placeholder="Cth: T000001" style="font-weight:800;text-transform:uppercase;">
  </div>
  <div>
  <label>Article</label>
- <input type="text" id="modalArticle" placeholder="Cth: PET20050" style="font-weight:700;text-transform:uppercase;">
+ <input type="text" id="modalArticle" placeholder="Cth: PET40050" style="font-weight:700;text-transform:uppercase;">
  </div>
  </div>
 
@@ -652,7 +640,7 @@
  </div>
  <div>
  <label>Location</label>
- <input type="text" id="modalLocation" placeholder="WH2 / Bay" style="text-transform:uppercase;">
+ <input type="text" id="modalLocation" placeholder="WH03 / Bay" style="text-transform:uppercase;">
  </div>
  </div>
 
@@ -670,7 +658,7 @@
 
 <script>
 const DEFAULT_EXEC_URL = 'https://script.google.com/macros/s/AKfycbyv19BOvudws6zBze1jreNX0bSW_AUxCACOaphflGEOLT2YNNQeNq39Icxwd3fdSBHaSw/exec';
-const STORAGE_KEY = 'nnw_checker_v2_7_state';
+const STORAGE_KEY = 'nnw_checker_v2_8_state';
 const TAB_CHAR = String.fromCharCode(9);
 const NEWLINE_CHAR = String.fromCharCode(10);
 
@@ -886,18 +874,14 @@ function saveLocal() {
 function loadLocal() {
  try {
  const raw = localStorage.getItem(STORAGE_KEY) ||
+ localStorage.getItem('nnw_checker_v2_7_state') ||
  localStorage.getItem('nnw_checker_v2_6_state') ||
  localStorage.getItem('nnw_checker_v2_5_state') ||
  localStorage.getItem('nnw_checker_v2_4_state') ||
  localStorage.getItem('nnw_checker_v2_3_state') ||
  localStorage.getItem('nnw_checker_v2_2_state') ||
  localStorage.getItem('nnw_checker_v2_1_state') ||
- localStorage.getItem('nnw_checker_v2_0_state') ||
- localStorage.getItem('nnw_checker_v1_32_state') ||
- localStorage.getItem('nnw_checker_v1_31_state') ||
- localStorage.getItem('nnw_checker_v1_30_state') ||
- localStorage.getItem('nnw_checker_v1_29_state') ||
- localStorage.getItem('nnw_checker_v1_28_state');
+ localStorage.getItem('nnw_checker_v2_0_state');
  if (raw) {
  const parsed = JSON.parse(raw);
  if (parsed && typeof parsed === 'object') {
@@ -923,11 +907,8 @@ function loadLocal() {
  if (!state.tgChatId) state.tgChatId = '';
  document.getElementById('chkDate').value = getTodayStr(0);
  document.getElementById('scriptUrlInput').value = state.scriptUrl;
- if (document.getElementById('tgBotTokenInput')) document.getElementById('tgBotTokenInput').value = state.tgBotToken;
- if (document.getElementById('tgChatIdInput')) document.getElementById('tgChatIdInput').value = state.tgChatId;
 }
 
-/* SEPARATE ACTIVE LOT STATE PER DEPT */
 function getActiveLotObj() {
  return state.dept === 'Woven' ? state.activeLotWoven : state.activeLotNonWoven;
 }
@@ -1086,7 +1067,6 @@ function updateLotHeaderDisplay() {
  document.getElementById('thumbLotLabel').textContent = lot ? (lot + rollInfo) : thumbName;
 }
 
-/* THUMB-ZONE LOT SWITCHER */
 function switchRelativeLot(step) {
  saveDraftState();
  const list = getCombinedLotOptionsForDept();
@@ -1244,7 +1224,6 @@ function selectLotFromSheet(it) {
  else renderNonWovenChips();
 }
 
-/* POPUP MODAL: NEW / EDIT LOT FORM */
 function populateModalMasterSelect() {
  const sel = document.getElementById('modalMasterSelect');
  const list = state.dept === 'Woven' ? state.masterWoven : state.masterNonWoven;
@@ -1341,7 +1320,6 @@ function saveLotFormModal() {
  if (idx >= 0) state[customKey][idx] = newObj;
  else state[customKey].push(newObj);
 
- // Selaraskan juga dengan Master jika sepadan dengan Lot / Item Master / Article yang sedang diedit
  let masterUpdated = false;
  const mIdx = state[masterKey].findIndex(function(m) {
  const mLot = strTrim(m.Lot_No).toUpperCase();
@@ -1571,7 +1549,6 @@ function toggleWovenRoll(code) {
  renderWovenGrid();
 }
 
-
 function getExistingNonWovenRollSetForActiveLot() {
  const lotObj = getActiveLotObj();
  const cleanLot = strTrim(lotObj.Lot_No).toUpperCase().replace(/-AL$/i, '');
@@ -1738,7 +1715,6 @@ function clearNonWovenRolls() {
  updateLotHeaderDisplay();
  renderNonWovenChips();
 }
-
 
 function formatRollDisplay(num) {
  return normalizeRollCode(num);
@@ -1921,6 +1897,7 @@ async function submitChecking() {
  const stdMtr = Number(lotObj.MTR) || 100;
  const location = strTrim(lotObj.Location);
  const dateStr = strTrim(document.getElementById('chkDate').value) || getTodayStr(0);
+ const stampBase = Date.now();
 
  let rows = [];
  if (state.dept === 'Woven') {
@@ -1928,7 +1905,7 @@ async function submitChecking() {
  const alRoll = document.getElementById('wovenAlRoll').value;
  const alMtr = Number(document.getElementById('wovenAlMtr').value) || 140;
 
- rows = state.selectedWovenRolls.map(function(r) {
+ rows = state.selectedWovenRolls.map(function(r, idx) {
  const isAl = (r === alRoll);
  return {
  Article: article,
@@ -1941,24 +1918,29 @@ async function submitChecking() {
  Location: location,
  Date: dateStr,
  Update: '',
+ Status_Sync: 'SHEET',
+ Timestamp_ID: stampBase + '_' + r + '_' + idx,
  _pending: true
  };
  });
  state.logWoven.push.apply(state.logWoven, rows);
  } else {
  if (state.selectedNonWovenRolls.length === 0) return showToast('Masukkan sekurang-kurangnya 1 roll');
- rows = state.selectedNonWovenRolls.map(function(r) {
+ rows = state.selectedNonWovenRolls.map(function(r, idx) {
+ const normR = normalizeRollCode(r);
  return {
  Article: article,
  Item_Master: itemMaster,
  Item_Description: desc,
  Lot_No: lot,
- Roll: normalizeRollCode(r),
+ Roll: normR,
  Width: width,
  MTR: stdMtr,
  Location: location,
  Date: dateStr,
  Update: '',
+ Status_Sync: 'SHEET',
+ Timestamp_ID: stampBase + '_' + normR + '_' + idx,
  _pending: true
  };
  });
@@ -1978,7 +1960,7 @@ async function submitChecking() {
  if (state.scriptUrl) {
  try {
  showError('');
- document.getElementById('syncStatusText').textContent = 'Menghantar ke Google Sheet...';
+ document.getElementById('syncStatusText').textContent = 'Menghantar ke Google Sheet (A:L)...';
  const resp = await postToAppsScript({ action: 'appendLogs', dept: state.dept, rows: rows });
  if (resp && resp.status === 'success') {
  const key = state.dept === 'Woven' ? 'logWoven' : 'logNonWoven';
@@ -1989,7 +1971,7 @@ async function submitChecking() {
  if (state.dept === 'Woven') renderWovenGrid();
  else renderNonWovenChips();
  document.getElementById('syncStatusText').textContent = 'Synced • ' + new Date().toLocaleTimeString();
- showToast('Dihantar ' + rows.length + ' baris ke Sheet');
+ showToast('Dihantar ' + rows.length + ' baris ke Sheet (A:L)');
  } else {
  throw new Error((resp && resp.message) || 'Ralat dari Apps Script');
  }
@@ -2071,34 +2053,25 @@ function renderRecords() {
  const visibleRows = rows.slice(0, maxRender);
 
  visibleRows.forEach(function(r, idx) {
- totalMtr += Number(r.MTR) || 0;
- const baseLot = String(r.Lot_No || '').replace(/-AL$/i, '');
- if (baseLot) lotSet.add(baseLot);
-
  const isAl = /-AL$/i.test(String(r.Lot_No || ''));
  const copied = isRowExcelCopied(state.dept, r);
 
  const tr = document.createElement('tr');
 
- const tdStatus = document.createElement('td');
- const pill = document.createElement('span');
- if (r._pending) {
- pill.className = 'pill pill-pending';
- pill.textContent = 'Pending Sheet';
- } else if (copied) {
- pill.className = 'pill pill-synced';
- pill.textContent = 'Sudah Excel';
- } else {
- pill.className = 'pill pill-unexcel';
- pill.textContent = 'Belum Excel';
- }
- tdStatus.appendChild(pill);
- tr.appendChild(tdStatus);
-
+ // A: Update
+ tr.appendChild(makeCell(copied ? 1 : '', true));
+ // B: STOCK IN
+ tr.appendChild(makeCell(r.Date, false));
+ // C: Location
+ tr.appendChild(makeCell(r.Location, false));
+ // D: ARTICLE
  tr.appendChild(makeCell(r.Article, false));
+ // E: Item Master
  tr.appendChild(makeCell(r.Item_Master, false));
+ // F: Item Descriptions
  tr.appendChild(makeCell(r.Item_Description, false));
 
+ // G: Lot No
  const tdLot = document.createElement('td');
  if (isAl) {
  const lp = document.createElement('span');
@@ -2110,12 +2083,28 @@ function renderRecords() {
  }
  tr.appendChild(tdLot);
 
+ // H: Roll No
  tr.appendChild(makeCell(r.Roll, true));
+ // I: WIDTH
  tr.appendChild(makeCell(r.Width, false));
+ // J: MTR
  tr.appendChild(makeCell(r.MTR, false));
- tr.appendChild(makeCell(r.Location, false));
- tr.appendChild(makeCell(r.Date, false));
- tr.appendChild(makeCell(isRowExcelCopied(state.dept, r) ? 1 : '', false));
+
+ // K: Status_Sync
+ const tdStatus = document.createElement('td');
+ const pill = document.createElement('span');
+ if (r._pending) {
+ pill.className = 'pill pill-pending';
+ pill.textContent = 'Pending';
+ } else if (copied) {
+ pill.className = 'pill pill-synced';
+ pill.textContent = 'EXCEL';
+ } else {
+ pill.className = 'pill pill-unexcel';
+ pill.textContent = r.Status_Sync || 'SHEET';
+ }
+ tdStatus.appendChild(pill);
+ tr.appendChild(tdStatus);
 
  const tdAct = document.createElement('td');
  tdAct.style.display = 'flex';
@@ -2192,21 +2181,21 @@ function syncUpdateFlagToSheet(targetRows, updateVal) {
  }).catch(function() {});
 }
 
+// Menyalin julat B:J (STOCK IN hingga MTR) supaya sepadan dengan lajur B:J Excel
 function copyForExcel() {
  const rows = getFilteredRecords();
  if (rows.length === 0) return showToast('Tiada rekod untuk disalin');
  const lines = rows.map(function(r) {
  return [
+ r.Date || '',
+ r.Location || '',
  r.Article || '',
  r.Item_Master || '',
  r.Item_Description || '',
  r.Lot_No || '',
  normalizeRollCode(r.Roll) || '',
  r.Width || '',
- r.MTR || '',
- r.Location || '',
- r.Date || '',
- 1
+ r.MTR || ''
  ].join(TAB_CHAR);
  });
  const textToCopy = lines.join(NEWLINE_CHAR);
@@ -2221,7 +2210,7 @@ function copyForExcel() {
  if (state.dept === 'Woven') renderWovenGrid();
  else renderNonWovenChips();
  syncUpdateFlagToSheet(rows, 1);
- showToast('Disalin ' + rows.length + ' baris • Update=1 di Sheet & Locked');
+ showToast('Disalin ' + rows.length + ' baris (B:J) • Update=1 di Sheet');
  }
 
  if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -2320,6 +2309,8 @@ function printA4Verification() {
  totalMtr += Number(r.MTR) || 0;
  return '<tr>' +
  '<td style="border:1px solid #000;padding:4px;text-align:center;">' + (i + 1) + '</td>' +
+ '<td style="border:1px solid #000;padding:4px;text-align:center;">' + (r.Date || '') + '</td>' +
+ '<td style="border:1px solid #000;padding:4px;">' + (r.Location || '') + '</td>' +
  '<td style="border:1px solid #000;padding:4px;">' + (r.Article || '') + '</td>' +
  '<td style="border:1px solid #000;padding:4px;">' + (r.Item_Master || '') + '</td>' +
  '<td style="border:1px solid #000;padding:4px;">' + (r.Item_Description || '') + '</td>' +
@@ -2327,8 +2318,6 @@ function printA4Verification() {
  '<td style="border:1px solid #000;padding:4px;text-align:center;font-weight:bold;">' + (r.Roll || '') + '</td>' +
  '<td style="border:1px solid #000;padding:4px;text-align:center;">' + (r.Width || '') + '</td>' +
  '<td style="border:1px solid #000;padding:4px;text-align:right;">' + (r.MTR || '') + '</td>' +
- '<td style="border:1px solid #000;padding:4px;">' + (r.Location || '') + '</td>' +
- '<td style="border:1px solid #000;padding:4px;text-align:center;">' + (r.Date || '') + '</td>' +
  '</tr>';
  }).join('');
 
@@ -2339,11 +2328,11 @@ function printA4Verification() {
  '<div style="text-align:right;font-size:11px;"><div><b>Tarikh Cetak:</b> ' + getTodayStr(0) + '</div>' +
  '<div><b>Jumlah:</b> ' + rows.length + ' Rolls | ' + totalMtr.toLocaleString() + ' m</div></div></div>' +
  '<table style="width:100%;border-collapse:collapse;font-size:10px;"><thead><tr style="background:#eee;">' +
- '<th style="border:1px solid #000;padding:4px;">No</th><th style="border:1px solid #000;padding:4px;">Article</th>' +
- '<th style="border:1px solid #000;padding:4px;">Item Master</th><th style="border:1px solid #000;padding:4px;">Description</th>' +
- '<th style="border:1px solid #000;padding:4px;">Lot No</th><th style="border:1px solid #000;padding:4px;">Roll</th>' +
- '<th style="border:1px solid #000;padding:4px;">Width</th><th style="border:1px solid #000;padding:4px;">MTR</th>' +
- '<th style="border:1px solid #000;padding:4px;">Location</th><th style="border:1px solid #000;padding:4px;">Date</th>' +
+ '<th style="border:1px solid #000;padding:4px;">No</th><th style="border:1px solid #000;padding:4px;">STOCK IN</th>' +
+ '<th style="border:1px solid #000;padding:4px;">Location</th><th style="border:1px solid #000;padding:4px;">ARTICLE</th>' +
+ '<th style="border:1px solid #000;padding:4px;">Item Master</th><th style="border:1px solid #000;padding:4px;">Descriptions</th>' +
+ '<th style="border:1px solid #000;padding:4px;">Lot No</th><th style="border:1px solid #000;padding:4px;">Roll No</th>' +
+ '<th style="border:1px solid #000;padding:4px;">WIDTH</th><th style="border:1px solid #000;padding:4px;">MTR</th>' +
  '</tr></thead><tbody>' + trs + '</tbody></table>' +
  '<div style="display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:28px;font-size:11px;">' +
  '<div><div>Disemak Oleh (Storekeeper):</div><div style="border-bottom:1px solid #000;height:36px;"></div><div>Nama / Tarikh:</div></div>' +
@@ -2373,7 +2362,6 @@ function addMasterItem() {
  else state[customKey].push(Object.assign({}, item));
  }
 
- // Link terus sebagai item/lot aktif pada tab 1. Checking
  setActiveLotObj(Object.assign({}, item));
  restoreDraftForActiveLot();
 
@@ -2620,7 +2608,7 @@ function exportBackupJson() {
  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
  const a = document.createElement('a');
  a.href = URL.createObjectURL(blob);
- a.download = 'N&NW_Checker_V2.7_Backup_' + getTodayStr(0).replace(/\//g, '-') + '.json';
+ a.download = 'N&NW_Checker_V2.8_Backup_' + getTodayStr(0).replace(/\//g, '-') + '.json';
  a.click();
 }
 
