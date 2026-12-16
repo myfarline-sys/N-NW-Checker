@@ -1085,20 +1085,35 @@ function switchRelativeLot(step) {
 }
 
 function clearActiveLotForDept() {
- if (state.dept === 'Woven') {
- state.activeLotWoven = emptyLotForm(100);
- state.customLotsWoven = [];
- state.selectedWovenRolls = [];
- } else {
- state.activeLotNonWoven = emptyLotForm(100);
- state.customLotsNonWoven = [];
- state.selectedNonWovenRolls = [];
- }
- saveLocal();
- setDept(state.dept);
- closeLotSheetModal();
- showToast('Lot aktif dikosongkan');
+  const isWoven = state.dept === 'Woven';
+  const curObj = getActiveLotObj();
+  const cleanCurLot = strTrim(curObj.Lot_No).toUpperCase().replace(/-AL$/i, '');
+
+  if (cleanCurLot && state.draftsByLot) {
+    delete state.draftsByLot[state.dept + '|' + cleanCurLot];
+  }
+
+  if (isWoven) {
+    state.activeLotWoven = emptyLotForm(100);
+    state.customLotsWoven = [];
+    state.selectedWovenRolls = [];
+  } else {
+    state.activeLotNonWoven = emptyLotForm(100);
+    state.customLotsNonWoven = [];
+    state.selectedNonWovenRolls = [];
+  }
+
+  saveLocalNow();
+  updateLotHeaderDisplay();
+  if (isWoven) renderWovenGrid();
+  else {
+    renderNonWovenChips();
+    prefillNextNonWovenStart(true);
+  }
+  closeLotSheetModal();
+  showToast('Lot aktif & draf dikosongkan');
 }
+
 
 function openLotSheetModal() {
  saveDraftState();
