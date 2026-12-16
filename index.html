@@ -1210,21 +1210,24 @@ function renderLotSheetList() {
 }
 
 function selectLotFromSheet(it) {
- saveDraftState();
- setActiveLotObj({
- Lot_No: it.Lot_No || '',
- Article: it.Article || '',
- Item_Master: it.Item_Master || '',
- Item_Description: it.Item_Description || '',
- Width: it.Width || '',
- MTR: it.MTR || 100,
- Location: it.Location || ''
- });
- restoreDraftForActiveLot();
- updateLotHeaderDisplay();
- saveLocal();
- if (state.dept === 'Woven') renderWovenGrid();
- else renderNonWovenChips();
+  saveDraftState();
+  setActiveLotObj({
+    Lot_No: it.Lot_No || '',
+    Article: it.Article || '',
+    Item_Master: it.Item_Master || '',
+    Item_Description: it.Item_Description || '',
+    Width: it.Width || '',
+    MTR: it.MTR || 100,
+    Location: it.Location || ''
+  });
+  restoreDraftForActiveLot();
+  updateLotHeaderDisplay();
+  saveLocal();
+  if (state.dept === 'Woven') renderWovenGrid();
+  else {
+    renderNonWovenChips();
+    prefillNextNonWovenStart(true);
+  }
 }
 
 function populateModalMasterSelect() {
@@ -1609,24 +1612,27 @@ function getLastNonWovenRollInfoForActiveLot() {
  };
 }
 
-function prefillNextNonWovenStart() {
- const startEl = document.getElementById('nwRangeStart');
- const endEl = document.getElementById('nwRangeEnd');
- if (!startEl) return;
- const lastInfo = getLastNonWovenRollInfoForActiveLot();
- if (lastInfo.maxNum > 0) {
- startEl.placeholder = 'Sambung: ' + lastInfo.nextCode;
- if (!strTrim(startEl.value)) {
- startEl.value = lastInfo.nextCode;
- }
- } else {
- startEl.placeholder = 'Cth: 001';
- }
- if (endEl) {
- endEl.placeholder = lastInfo.maxNum > 0 ? ('Cth: ' + normalizeRollCode(lastInfo.nextNum + 9)) : 'Cth: 027';
- }
-}
+function prefillNextNonWovenStart(forceUpdate) {
+  const startEl = document.getElementById('nwRangeStart');
+  const endEl = document.getElementById('nwRangeEnd');
+  if (!startEl) return;
 
+  const lastInfo = getLastNonWovenRollInfoForActiveLot();
+  const nextVal = lastInfo.maxNum > 0 ? lastInfo.nextCode : '001';
+
+  startEl.placeholder = lastInfo.maxNum > 0 ? ('Sambung: ' + nextVal) : 'Cth: 001';
+
+  // Kemas kini nilai Dari Roll apabila tukar lot / render semula, kecuali jika pengguna fokus & sedang menaip
+  const isUserTyping = (document.activeElement === startEl) && !forceUpdate;
+  if (!isUserTyping) {
+    startEl.value = nextVal;
+  }
+
+  if (endEl) {
+    const baseNum = lastInfo.maxNum > 0 ? lastInfo.nextNum : 1;
+    endEl.placeholder = 'Cth: ' + normalizeRollCode(baseNum + 9);
+  }
+}
 function addNonWovenRange() {
  const rawS = strTrim(document.getElementById('nwRangeStart').value);
  const rawE = strTrim(document.getElementById('nwRangeEnd').value);
