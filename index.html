@@ -301,9 +301,17 @@
  max-width: 90%; text-align: center;
  }
  .err-banner {
- background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; padding: 8px 12px;
- font-size: 12px; border-radius: 8px; margin: 8px 12px 0; display: none;
+ background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; padding: 10px 12px;
+ font-size: 12px; border-radius: 10px; margin: 8px 12px 0; display: none;
+ max-width: 720px; margin-left: auto; margin-right: auto;
  }
+ .err-banner-top {
+ display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;
+ }
+ .err-banner-title { font-weight: 800; font-size: 12.5px; }
+ .err-banner-msg { margin-top: 2px; line-height: 1.4; }
+ .err-banner-detail { font-size: 11px; color: #7f1d1d; opacity: 0.85; margin-top: 4px; word-break: break-word; }
+ .err-banner-actions { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
  #printArea { display: none; }
  @media print {
  body * { visibility: hidden; }
@@ -334,7 +342,19 @@
  <button id="btnDeptNonWoven" type="button" class="dept-btn" onclick="setDept('Non-Woven')">NON-WOVEN</button>
 </div>
 
-<div id="errBanner" class="err-banner"></div>
+<div id="errBanner" class="err-banner" role="alert" aria-live="polite">
+ <div class="err-banner-top">
+ <div>
+ <div id="errBannerTitle" class="err-banner-title">Ralat Sistem</div>
+ <div id="errBannerMsg" class="err-banner-msg"></div>
+ <div id="errBannerDetail" class="err-banner-detail"></div>
+ </div>
+ <div class="err-banner-actions">
+ <button type="button" id="errRetryBtn" class="btn btn-danger btn-xs hidden">Cuba Lagi</button>
+ <button type="button" class="btn btn-secondary btn-xs" onclick="showError('')" aria-label="Tutup ralat">&times;</button>
+ </div>
+ </div>
+</div>
 <div id="toast" class="toast"></div>
 
 <div id="pane-checking" class="tab-pane active container">
@@ -351,7 +371,6 @@
  </div>
  <div class="lot-meta-line1 mono" id="dispMetaLine1">-</div>
  <div class="lot-meta-line2" id="dispMetaLine2">Tap Lot di bawah atau + Lot untuk pilih Lot</div>
- <!-- Dalam .lot-chips-row pada kad lot tab 1. Checking -->
 <div class="lot-chips-row">
  <span class="info-chip mono">MTR: <b id="dispMtr">100</b></span>
  <span class="info-chip mono">Location: <b id="dispLocation">-</b></span>
@@ -670,6 +689,7 @@ let isEditingExistingLot = false;
 let editingOrigLotNo = '';
 let editingOrigItemMaster = '';
 let editingOrigArticle = '';
+let _lastErrorRetryFn = null;
 
 function emptyLotForm(defaultMtr) {
  return {
@@ -704,10 +724,26 @@ let state = {
 };
 
 window.addEventListener('error', function(ev) {
- showError('Ralat Skrip: ' + (ev.message || 'Unknown error'));
+ showError(
+ 'Ralat Skrip Pelayar',
+ 'Satu ralat skrip berlaku tetapi aplikasi cuba kekal aktif.',
+ ev && ev.message ? ev.message : 'Unknown error',
+ null
+ );
+});
+
+window.addEventListener('unhandledrejection', function(ev) {
+ const reason = ev && ev.reason ? (ev.reason.message || String(ev.reason)) : 'Promise rejected';
+ showError(
+ 'Ralat Operasi Latar Belakang',
+ 'Proses sambungan atau data tidak selesai. Data tempatan anda tidak dipadam.',
+ reason,
+ null
+ );
 });
 
 window.addEventListener('beforeunload', function(e) {
+ try {
  saveDraftState();
  saveLocalNow();
  const hasDraft = getTotalDraftCount() > 0;
@@ -717,6 +753,7 @@ window.addEventListener('beforeunload', function(e) {
  e.preventDefault();
  e.returnValue = '';
  }
+ } catch (err) {}
 });
 
 function getDraftKey(dept, lotNo) {
@@ -835,6 +872,25 @@ function normalizeRollCode(val) {
  return s.toUpperCase();
 }
 
+function normalizeLogRow(row, idx) {
+ const r = (row && typeof row === 'object') ? Object.assign({}, row) : {};
+ const numMtr = Number(r.MTR ?? r.mtr);
+ return Object.assign({}, r, {
+ Date: strTrim(r.Date ?? r['STOCK IN']),
+ Location: strTrim(r.Location),
+ Article: strTrim(r.Article).toUpperCase(),
+ Item_Master: strTrim(r.Item_Master ?? r.ItemMaster),
+ Item_Description: strTrim(r.Item_Description ?? r.Descriptions ?? r.Description),
+ Lot_No: strTrim(r.Lot_No ?? r.LotNo).toUpperCase(),
+ Roll: normalizeRollCode(r.Roll ?? r['Roll No']),
+ Width: strTrim(r.Width ?? r.WIDTH),
+ MTR: Number.isFinite(numMtr) ? numMtr : 0,
+ Update: (Number(r.Update) === 1 || strTrim(r.Update) === '1') ? 1 : '',
+ Status_Sync: strTrim(r.Status_Sync) || 'SHEET',
+ Timestamp_ID: strTrim(r.Timestamp_ID) || ('ROW_' + (idx + 1))
+ });
+}
+
 function pad3(num) {
  return String(num).padStart(3, '0');
 }
@@ -848,15 +904,55 @@ function showToast(msg) {
  window._toastTimer = setTimeout(function() { t.style.display = 'none'; }, 3200);
 }
 
-function showError(msg) {
+/**
+ * Papar atau sembunyikan banner ralat mesra pengguna (#errBanner).
+ * Menyokong panggilan lama showError('mesej') serta showError(title, userMsg, detail, retryFn).
+ */
+function showError(titleOrMsg, userMsg, detail, retryFn) {
  const b = document.getElementById('errBanner');
  if (!b) return;
- if (!msg) {
+
+ if (!titleOrMsg && !userMsg) {
+ _lastErrorRetryFn = null;
  b.style.display = 'none';
- b.textContent = '';
+ const retryBtn = document.getElementById('errRetryBtn');
+ if (retryBtn) {
+ retryBtn.classList.add('hidden');
+ retryBtn.onclick = null;
+ }
  return;
  }
- b.textContent = msg;
+
+ const titleEl = document.getElementById('errBannerTitle');
+ const msgEl = document.getElementById('errBannerMsg');
+ const detailEl = document.getElementById('errBannerDetail');
+ const retryBtn = document.getElementById('errRetryBtn');
+
+ if (typeof userMsg === 'string' && userMsg.length > 0) {
+ if (titleEl) titleEl.textContent = titleOrMsg || 'Ralat Sistem';
+ if (msgEl) msgEl.textContent = userMsg;
+ if (detailEl) detailEl.textContent = detail ? ('Butiran: ' + detail) : '';
+ } else {
+ if (titleEl) titleEl.textContent = 'Perhatian / Ralat';
+ if (msgEl) msgEl.textContent = String(titleOrMsg);
+ if (detailEl) detailEl.textContent = detail ? ('Butiran: ' + detail) : '';
+ }
+
+ _lastErrorRetryFn = (typeof retryFn === 'function') ? retryFn : null;
+ if (retryBtn) {
+ if (_lastErrorRetryFn) {
+ retryBtn.classList.remove('hidden');
+ retryBtn.onclick = function() {
+ const fn = _lastErrorRetryFn;
+ showError('');
+ if (fn) fn();
+ };
+ } else {
+ retryBtn.classList.add('hidden');
+ retryBtn.onclick = null;
+ }
+ }
+
  b.style.display = 'block';
 }
 
@@ -865,7 +961,12 @@ function saveLocalNow() {
  try {
  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
  } catch (e) {
- showError('Penyimpanan tempatan penuh: ' + e.message);
+ showError(
+ 'Penyimpanan Telefon Penuh',
+ 'Data tidak dapat disimpan ke localStorage. Muat turun Backup (.json) atau kosongkan data lama.',
+ e && e.message ? e.message : String(e),
+ null
+ );
  }
 }
 function saveLocal() {
@@ -897,7 +998,9 @@ function loadLocal() {
  if (!Array.isArray(state.selectedWovenRolls)) state.selectedWovenRolls = [];
  if (!Array.isArray(state.selectedNonWovenRolls)) state.selectedNonWovenRolls = [];
  if (!Array.isArray(state.logWoven)) state.logWoven = [];
+ else state.logWoven = state.logWoven.map(normalizeLogRow);
  if (!Array.isArray(state.logNonWoven)) state.logNonWoven = [];
+ else state.logNonWoven = state.logNonWoven.map(normalizeLogRow);
  if (!Array.isArray(state.masterWoven)) state.masterWoven = [];
  if (!Array.isArray(state.masterNonWoven)) state.masterNonWoven = [];
  if (typeof state.wovenMax !== 'number' || state.wovenMax < 5 || state.wovenMax > 50) state.wovenMax = 30;
@@ -1378,8 +1481,30 @@ async function fetchWithTimeout(url, options, timeoutMs) {
  try {
  const opts = Object.assign({}, options || {}, { signal: controller.signal });
  return await fetch(url, opts);
+ } catch (err) {
+ if (err && err.name === 'AbortError') {
+ throw new Error('Sambungan tamat masa (' + Math.round(ms / 1000) + 's). Semak internet atau cuba lagi.');
+ }
+ throw err;
  } finally {
  clearTimeout(timer);
+ }
+}
+
+function parseAppsScriptJson(rawText, contextLabel) {
+ try {
+ const parsed = JSON.parse(rawText);
+ if (!parsed || typeof parsed !== 'object') {
+ throw new Error('Respons JSON kosong atau tidak sah');
+ }
+ return parsed;
+ } catch (e) {
+ const snippet = strTrim(rawText).replace(/\s+/g, ' ').slice(0, 120);
+ throw new Error(
+ (contextLabel || 'Apps Script') +
+ ' memulangkan bukan JSON sah (Semak Deploy: Anyone / URL /exec)' +
+ (snippet ? ': ' + snippet : '')
+ );
  }
 }
 
@@ -1390,12 +1515,17 @@ async function postToAppsScript(payloadObj) {
  headers: { 'Content-Type': 'text/plain;charset=utf-8' },
  body: JSON.stringify(payloadObj)
  }, 15000);
- const text = await res.text();
- try {
- return JSON.parse(text);
- } catch (e) {
- throw new Error('Apps Script memulangkan HTML/Ralat (Semak Deploy: Anyone)');
+
+ if (!res.ok) {
+ throw new Error('HTTP ' + res.status + ' (' + (res.statusText || 'Ralat Pelayan') + ')');
  }
+
+ const text = await res.text();
+ const json = parseAppsScriptJson(text, 'Apps Script');
+ if (json.ok === false || json.success === false || json.status === 'error') {
+ throw new Error(json.error || json.message || 'Ralat daripada Apps Script');
+ }
+ return json;
 }
 
 function setDept(dept) {
@@ -1637,7 +1767,6 @@ function prefillNextNonWovenStart(forceUpdate) {
 
   startEl.placeholder = lastInfo.maxNum > 0 ? ('Sambung: ' + nextVal) : 'Cth: 001';
 
-  // Kemas kini nilai Dari Roll apabila tukar lot / render semula, kecuali jika pengguna fokus & sedang menaip
   const isUserTyping = (document.activeElement === startEl) && !forceUpdate;
   if (!isUserTyping) {
     startEl.value = nextVal;
@@ -2001,7 +2130,12 @@ async function submitChecking() {
  }
  } catch (e) {
  document.getElementById('syncStatusText').textContent = 'Pending Sync (Disimpan Local)';
- showError('Gagal hantar ke Sheet: ' + e.message + '. Data disimpan di telefon.');
+ showError(
+ 'Gagal Hantar ke Google Sheet',
+ 'Rekod telah disimpan di telefon sebagai Pending Sync. Tekan Cuba Lagi atau Sync kemudian.',
+ e && e.message ? e.message : String(e),
+ function() { syncTwoWay(); }
+ );
  showToast('Disimpan Local (Pending Sync)');
  }
  } else {
@@ -2202,10 +2336,16 @@ function syncUpdateFlagToSheet(targetRows, updateVal) {
  dept: state.dept,
  updateVal: updateVal,
  items: items
- }).catch(function() {});
+ }).catch(function(err) {
+ showError(
+ 'Kemaskini Status Excel Gagal di Sheet',
+ 'Status Update dikemas kini di telefon, tetapi gagal dihantar ke Google Sheet.',
+ err && err.message ? err.message : String(err),
+ function() { syncUpdateFlagToSheet(targetRows, updateVal); }
+ );
+ });
 }
 
-// Menyalin julat B:J (STOCK IN hingga MTR) supaya sepadan dengan lajur B:J Excel
 function copyForExcel() {
  const rows = getFilteredRecords();
  if (rows.length === 0) return showToast('Tiada rekod untuk disalin');
@@ -2281,7 +2421,14 @@ async function deleteRecord(lot, roll, dateStr) {
  if (state.scriptUrl) {
  try {
  await postToAppsScript({ action: 'deleteLogRow', dept: state.dept, Lot_No: lot, Roll: roll, Date: dateStr });
- } catch (e) {}
+ } catch (e) {
+ showError(
+ 'Padam Rekod di Sheet Gagal',
+ 'Rekod telah dibuang di telefon, tetapi gagal dipadam di Google Sheet.',
+ e && e.message ? e.message : String(e),
+ null
+ );
+ }
  }
 }
 
@@ -2321,7 +2468,14 @@ async function archiveSelectedLot() {
  lots: [lot],
  archivedDate: getTodayStr(0)
  });
- } catch (e) {}
+ } catch (e) {
+ showError(
+ 'Arkib di Sheet Gagal',
+ 'Lot telah diarkibkan di telefon, tetapi gagal dihantar ke Google Sheet.',
+ e && e.message ? e.message : String(e),
+ function() { archiveSelectedLot(); }
+ );
+ }
  }
 }
 
@@ -2490,7 +2644,14 @@ async function deleteLotAndLogsEverywhere(dept, lotNo) {
  archivedDate: getTodayStr(0)
  });
  await postToAppsScript({ action: 'saveMaster', dept: dept, items: state[masterKey] });
- } catch (e) {}
+ } catch (e) {
+ showError(
+ 'Arkib Lot di Sheet Gagal',
+ 'Lot telah dipindahkan di telefon, tetapi gagal disegerakkan ke Google Sheet.',
+ e && e.message ? e.message : String(e),
+ null
+ );
+ }
  }
 }
 
@@ -2537,7 +2698,12 @@ async function syncMasterToSheet(isAuto) {
  throw new Error((resp && resp.message) || 'Ralat simpan Master');
  }
  } catch (e) {
- showError('Gagal simpan Master ke Sheet: ' + e.message);
+ showError(
+ 'Gagal Simpan Master ke Sheet',
+ 'Senarai Master disimpan di telefon. Semak sambungan atau tekan Cuba Lagi.',
+ e && e.message ? e.message : String(e),
+ function() { syncMasterToSheet(isAuto); }
+ );
  showToast('Gagal simpan Master ke Sheet');
  }
 }
@@ -2573,27 +2739,23 @@ async function syncTwoWay() {
  }
  }
 
- const res = await fetchWithTimeout(state.scriptUrl, { redirect: 'follow' }, 15000);
- const text = await res.text();
- let data;
- try {
- data = JSON.parse(text);
- } catch (parseErr) {
- throw new Error('URL Apps Script tidak memulangkan JSON (Semak Deploy: Anyone).');
+ const sep = state.scriptUrl.includes('?') ? '&' : '?';
+ const res = await fetchWithTimeout(state.scriptUrl + sep + '_ts=' + Date.now(), { redirect: 'follow' }, 15000);
+ if (!res.ok) {
+ throw new Error('HTTP ' + res.status + ' (' + (res.statusText || 'Ralat Pelayan') + ')');
  }
+ const text = await res.text();
+ const data = parseAppsScriptJson(text, 'Sync GET');
 
- if (data.status === 'success') {
+ if (data.status === 'success' || data.ok === true) {
  const stillPendingW = state.logWoven.filter(function(r) { return r._pending; });
  const stillPendingNW = state.logNonWoven.filter(function(r) { return r._pending; });
 
  if (Array.isArray(data.logWoven)) {
- state.logWoven = data.logWoven.concat(stillPendingW);
+ state.logWoven = data.logWoven.map(normalizeLogRow).concat(stillPendingW);
  }
  if (Array.isArray(data.logNonWoven)) {
- const normalizedNW = data.logNonWoven.map(function(item) {
- return Object.assign({}, item, { Roll: normalizeRollCode(item.Roll) });
- });
- state.logNonWoven = normalizedNW.concat(stillPendingNW);
+ state.logNonWoven = data.logNonWoven.map(normalizeLogRow).concat(stillPendingNW);
  }
 
  if (Array.isArray(data.masterWoven)) {
@@ -2616,11 +2778,20 @@ async function syncTwoWay() {
  document.getElementById('syncStatusText').textContent = 'Synced • ' + new Date().toLocaleTimeString();
  showToast('Sync berjaya! (Draf dipelihara)');
  } else {
- throw new Error(data.message || 'Ralat tidak diketahui dari Google Sheet');
+ throw new Error(data.message || data.error || 'Ralat tidak diketahui dari Google Sheet');
  }
  } catch (e) {
+ const detailMsg = e && e.message ? e.message : String(e);
+ const isPermissionOrHtml = detailMsg.includes('bukan JSON sah');
  document.getElementById('syncStatusText').textContent = 'Ralat Sync (Data Local Selamat)';
- showError('Ralat Sync: ' + e.message);
+ showError(
+ isPermissionOrHtml ? 'Ralat Akses / Deployment Apps Script' : 'Gagal Menyegerak dengan Google Sheets',
+ isPermissionOrHtml
+ ? 'Pelayan tidak memulangkan JSON. Semak akses Web App ("Anyone") dan URL /exec, manakala data local & draf kekal selamat.'
+ : 'Penyegerakan tidak berjaya. Data local & draf anda tidak dipadam — sila tekan Cuba Lagi.',
+ detailMsg,
+ function() { syncTwoWay(); }
+ );
  showToast('Sync gagal — data local & draf selamat');
  } finally {
  isSyncing = false;
@@ -2628,39 +2799,57 @@ async function syncTwoWay() {
 }
 
 function exportBackupJson() {
+ try {
  saveDraftState();
  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+ const url = URL.createObjectURL(blob);
  const a = document.createElement('a');
- a.href = URL.createObjectURL(blob);
+ a.href = url;
  a.download = 'N&NW_Checker_V2.8_Backup_' + getTodayStr(0).replace(/\//g, '-') + '.json';
  a.click();
+ setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
+ } catch (e) {
+ showError('Gagal Muat Turun Backup', 'Fail backup tidak dapat dijana.', e && e.message ? e.message : String(e), null);
+ }
 }
 
 function importBackupJson(ev) {
- const file = ev.target.files[0];
+ const file = ev.target.files && ev.target.files[0];
  if (!file) return;
  const reader = new FileReader();
  reader.onload = function(e) {
  try {
  const data = JSON.parse(e.target.result);
+ if (!data || typeof data !== 'object') throw new Error('Struktur JSON kosong');
  state = Object.assign({}, state, data);
- if (!state.draftsByLot) state.draftsByLot = {};
- if (!state.excelCopiedKeys) state.excelCopiedKeys = {};
- if (!state.activeLotWoven) state.activeLotWoven = emptyLotForm(100);
- if (!state.activeLotNonWoven) state.activeLotNonWoven = emptyLotForm(100);
+ if (!state.draftsByLot || typeof state.draftsByLot !== 'object') state.draftsByLot = {};
+ if (!state.excelCopiedKeys || typeof state.excelCopiedKeys !== 'object') state.excelCopiedKeys = {};
+ if (!state.activeLotWoven || typeof state.activeLotWoven !== 'object') state.activeLotWoven = emptyLotForm(100);
+ if (!state.activeLotNonWoven || typeof state.activeLotNonWoven !== 'object') state.activeLotNonWoven = emptyLotForm(100);
  if (!Array.isArray(state.customLotsWoven)) state.customLotsWoven = [];
  if (!Array.isArray(state.customLotsNonWoven)) state.customLotsNonWoven = [];
- saveLocal();
+ if (Array.isArray(state.logWoven)) state.logWoven = state.logWoven.map(normalizeLogRow);
+ if (Array.isArray(state.logNonWoven)) state.logNonWoven = state.logNonWoven.map(normalizeLogRow);
+ saveLocalNow();
  setDept(state.dept);
  showToast('Backup .json berjaya dipulihkan');
  } catch (err) {
+ showError(
+ 'Gagal Restore Backup (.json)',
+ 'Fail yang dipilih bukan backup N&NW Checker yang sah. Data sedia ada tidak ditindih.',
+ err && err.message ? err.message : String(err),
+ null
+ );
  showToast('Fail .json tidak sah');
+ } finally {
+ ev.target.value = '';
  }
  };
  reader.readAsText(file);
 }
 
 loadLocal();
-setDept(state.dept);</script>
+setDept(state.dept);
+</script>
 </body>
 </html>
