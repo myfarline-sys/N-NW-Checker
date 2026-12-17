@@ -12,7 +12,7 @@
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>N&NW Checker V2.8</title>
+<title>N&NW Checker V2.8.1</title>
 <style>
  :root {
  --primary: #1d4ed8;
@@ -51,6 +51,9 @@
  .sync-btn {
  background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.4);
  color: #fff; padding: 6px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer;
+ }
+ .sync-btn.has-queue {
+ background: #f59e0b; border-color: #fde68a; color: #fff;
  }
  .dept-bar {
  display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 10px 12px 4px;
@@ -301,17 +304,9 @@
  max-width: 90%; text-align: center;
  }
  .err-banner {
- background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; padding: 10px 12px;
- font-size: 12px; border-radius: 10px; margin: 8px 12px 0; display: none;
- max-width: 720px; margin-left: auto; margin-right: auto;
+ background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; padding: 8px 12px;
+ font-size: 12px; border-radius: 8px; margin: 8px 12px 0; display: none;
  }
- .err-banner-top {
- display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;
- }
- .err-banner-title { font-weight: 800; font-size: 12.5px; }
- .err-banner-msg { margin-top: 2px; line-height: 1.4; }
- .err-banner-detail { font-size: 11px; color: #7f1d1d; opacity: 0.85; margin-top: 4px; word-break: break-word; }
- .err-banner-actions { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
  #printArea { display: none; }
  @media print {
  body * { visibility: hidden; }
@@ -328,12 +323,12 @@
 
 <div class="topbar">
  <div>
- <h1>N&NW Checker <span style="font-size:11px;opacity:0.85;">V2.8</span></h1>
+ <h1>N&amp;NW Checker <span style="font-size:11px;opacity:0.85;">V2.8.1</span></h1>
  <small id="syncStatusText">Sedia • Auto-Save Local + Sheet (A:L)</small>
  </div>
  <div style="display:flex;gap:6px;">
  <button class="sync-btn" type="button" onclick="openNewLotModal()">+ Lot</button>
- <button class="sync-btn" type="button" onclick="syncTwoWay()">↻ Sync</button>
+ <button id="btnTopSync" class="sync-btn" type="button" onclick="syncTwoWay()">↻ Sync</button>
  </div>
 </div>
 
@@ -342,19 +337,7 @@
  <button id="btnDeptNonWoven" type="button" class="dept-btn" onclick="setDept('Non-Woven')">NON-WOVEN</button>
 </div>
 
-<div id="errBanner" class="err-banner" role="alert" aria-live="polite">
- <div class="err-banner-top">
- <div>
- <div id="errBannerTitle" class="err-banner-title">Ralat Sistem</div>
- <div id="errBannerMsg" class="err-banner-msg"></div>
- <div id="errBannerDetail" class="err-banner-detail"></div>
- </div>
- <div class="err-banner-actions">
- <button type="button" id="errRetryBtn" class="btn btn-danger btn-xs hidden">Cuba Lagi</button>
- <button type="button" class="btn btn-secondary btn-xs" onclick="showError('')" aria-label="Tutup ralat">×</button>
- </div>
- </div>
-</div>
+<div id="errBanner" class="err-banner"></div>
 <div id="toast" class="toast"></div>
 
 <div id="pane-checking" class="tab-pane active container">
@@ -371,14 +354,14 @@
  </div>
  <div class="lot-meta-line1 mono" id="dispMetaLine1">-</div>
  <div class="lot-meta-line2" id="dispMetaLine2">Tap Lot di bawah atau + Lot untuk pilih Lot</div>
-<div class="lot-chips-row">
+ <div class="lot-chips-row">
  <span class="info-chip mono">MTR: <b id="dispMtr">100</b></span>
  <span class="info-chip mono">Location: <b id="dispLocation">-</b></span>
  <span class="info-chip-sheet mono" id="dispSyncedChip">Sheet: <b id="dispSyncedCount">0</b> Roll</span>
  <span class="info-chip-sheet mono" id="dispExcelChip" style="background:#e0f2fe;border-color:#7dd3fc;color:#0369a1;">Excel: <b id="dispExcelCount">0</b> Roll</span>
  <span class="info-chip-draft mono hidden" id="dispDraftChip">Draf: <b id="dispDraftCount">0</b></span>
  <span class="info-chip-pending mono hidden" id="dispPendingChip">Pending: <b id="dispPendingCount">0</b></span>
-</div>
+ </div>
  </div>
 
  <div class="lot-actions-col">
@@ -395,7 +378,7 @@
  <span>Pilih Roll Woven (001 – <span id="lblMaxWoven">030</span>)</span>
  <div style="display:flex;gap:4px;">
  <button type="button" class="btn btn-secondary btn-sm" onclick="adjustWovenMax(-5)">-5</button>
- <button type="button" class="btn btn-secondary btn-sm" onclick="adjustWovenMax(5)">+5 (Max 50)</button>
+ <button type="button" class="btn btn-secondary btn-sm" onclick="adjustWovenMax(5)">+5 (Max 100)</button>
  </div>
  </div>
 
@@ -468,7 +451,7 @@
  </div>
  <button type="button" class="btn btn-secondary btn-sm" onclick="clearCurrentSelection()">Reset Pilihan</button>
  </div>
- <button id="btnSubmitChecking" type="button" class="btn btn-primary" onclick="submitChecking()">Simpan & Hantar ke Google Sheet</button>
+ <button id="btnSubmitChecking" type="button" class="btn btn-primary" onclick="submitChecking()">Simpan &amp; Hantar ke Google Sheet</button>
  </div>
 </div>
 
@@ -477,7 +460,7 @@
  <div class="card">
  <div class="card-title">
  <span>Rekod Aktif — <span id="recDeptTitle">WOVEN</span></span>
- <select id="recFilterDate" style="width:165px;padding:5px;font-size:12px;" onchange="renderRecords()">
+ <select id="recFilterDate" style="width:165px;padding:5px;font-size:12px;" onchange="onRecordsFilterChange()">
  <option value="UNCOPIED">Belum Copy Excel</option>
  <option value="TODAY">Hari Ini</option>
  <option value="YESTERDAY">Semalam</option>
@@ -487,7 +470,7 @@
  </div>
 
  <div style="display:flex;gap:6px;margin-bottom:8px;">
- <input type="text" id="recSearchLot" placeholder="Cari Lot No..." oninput="renderRecords()">
+ <input type="text" id="recSearchLot" placeholder="Cari Lot No..." oninput="onRecordsFilterChange()">
  <button type="button" class="btn btn-success btn-sm" style="white-space:nowrap;" onclick="copyForExcel()">Copy Excel (B:J)</button>
  <button type="button" class="btn btn-primary btn-sm" style="width:auto;white-space:nowrap;" onclick="printA4Verification()">Cetak A4</button>
  </div>
@@ -568,7 +551,7 @@
  </div>
 
  <div class="card">
- <div class="card-title"><span>Tetapan Sambungan & Backup (.json)</span></div>
+ <div class="card-title"><span>Tetapan Sambungan &amp; Backup (.json)</span></div>
  <label>Google Apps Script Web App URL</label>
  <div style="display:flex;gap:6px;margin-bottom:10px;">
  <input type="text" id="scriptUrlInput" placeholder="https://script.google.com/macros/s/.../exec">
@@ -665,7 +648,7 @@
  </div>
  </div>
 
- <button type="button" class="btn btn-primary" onclick="saveLotFormModal()">Simpan & Gunakan Lot Ini</button>
+ <button type="button" class="btn btn-primary" onclick="saveLotFormModal()">Simpan &amp; Gunakan Lot Ini</button>
  </div>
 </div>
 
@@ -673,15 +656,30 @@
 
 <div class="bottom-nav">
  <button type="button" class="nav-item active" onclick="switchTab('checking', this)">1. Checking</button>
- <button type="button" class="nav-item" onclick="switchTab('records', this)">2. Rekod & A4</button>
- <button type="button" class="nav-item" onclick="switchTab('master', this)">3. Master & Sync</button>
+ <button type="button" class="nav-item" onclick="switchTab('records', this)">2. Rekod &amp; A4</button>
+ <button type="button" class="nav-item" onclick="switchTab('master', this)">3. Master &amp; Sync</button>
 </div>
 
 <script>
 const DEFAULT_EXEC_URL = 'https://script.google.com/macros/s/AKfycbyv19BOvudws6zBze1jreNX0bSW_AUxCACOaphflGEOLT2YNNQeNq39Icxwd3fdSBHaSw/exec';
-const STORAGE_KEY = 'nnw_checker_v2_8_state';
+const STORAGE_KEY = 'nnw_checker_v2_8_1_state';
+const LEGACY_STORAGE_KEYS = [
+ 'nnw_checker_v2_8_state',
+ 'nnw_checker_v2_7_state',
+ 'nnw_checker_v2_6_state',
+ 'nnw_checker_v2_5_state',
+ 'nnw_checker_v2_4_state',
+ 'nnw_checker_v2_3_state',
+ 'nnw_checker_v2_2_state',
+ 'nnw_checker_v2_1_state',
+ 'nnw_checker_v2_0_state'
+];
 const TAB_CHAR = String.fromCharCode(9);
 const NEWLINE_CHAR = String.fromCharCode(10);
+const WOVEN_MAX_CAP = 100;
+const NW_MAX_ROLL_NUM = 50000;
+const NW_MAX_SKIP_TRACK = 500;
+const NW_MAX_AUTOFILL_SKIP = 200;
 
 let isSubmitting = false;
 let isSyncing = false;
@@ -689,7 +687,8 @@ let isEditingExistingLot = false;
 let editingOrigLotNo = '';
 let editingOrigItemMaster = '';
 let editingOrigArticle = '';
-let _lastErrorRetryFn = null;
+let lastAutoDateStr = '';
+let showAllRecordsLimit = false;
 
 function emptyLotForm(defaultMtr) {
  return {
@@ -706,8 +705,6 @@ function emptyLotForm(defaultMtr) {
 let state = {
  dept: 'Woven',
  scriptUrl: DEFAULT_EXEC_URL,
- tgBotToken: '',
- tgChatId: '',
  wovenMax: 30,
  draftsByLot: {},
  selectedWovenRolls: [],
@@ -720,44 +717,102 @@ let state = {
  logNonWoven: [],
  masterWoven: [],
  masterNonWoven: [],
- excelCopiedKeys: {}
+ excelCopiedKeys: {},
+ pendingActions: []
 };
 
 window.addEventListener('error', function(ev) {
- showError(
- 'Ralat Skrip Pelayar',
- 'Satu ralat skrip berlaku tetapi aplikasi cuba kekal aktif.',
- ev && ev.message ? ev.message : 'Unknown error',
- null
- );
-});
-
-window.addEventListener('unhandledrejection', function(ev) {
- const reason = ev && ev.reason ? (ev.reason.message || String(ev.reason)) : 'Promise rejected';
- showError(
- 'Ralat Operasi Latar Belakang',
- 'Proses sambungan atau data tidak selesai. Data tempatan anda tidak dipadam.',
- reason,
- null
- );
+ showError('Ralat Skrip: ' + (ev.message || 'Unknown error'));
 });
 
 window.addEventListener('beforeunload', function(e) {
- try {
  saveDraftState();
  saveLocalNow();
  const hasDraft = getTotalDraftCount() > 0;
- const hasPending = state.logWoven.some(function(r) { return r._pending; }) ||
+ const hasPendingLogs = state.logWoven.some(function(r) { return r._pending; }) ||
  state.logNonWoven.some(function(r) { return r._pending; });
- if (hasDraft || hasPending) {
+ const hasPendingActions = Array.isArray(state.pendingActions) && state.pendingActions.length > 0;
+ if (hasDraft || hasPendingLogs || hasPendingActions) {
  e.preventDefault();
  e.returnValue = '';
  }
- } catch (err) {}
 });
 
+document.addEventListener('visibilitychange', function() {
+ if (document.visibilityState === 'visible') {
+ checkMidnightDateRollover();
+ }
+});
+
+function checkMidnightDateRollover() {
+ const today = getTodayStr(0);
+ const dateEl = document.getElementById('chkDate');
+ if (!dateEl) return;
+ const currentVal = strTrim(dateEl.value);
+ if (!currentVal || (lastAutoDateStr && currentVal === lastAutoDateStr && today !== lastAutoDateStr)) {
+ dateEl.value = today;
+ if (lastAutoDateStr && today !== lastAutoDateStr) {
+ showToast('Tarikh dikemas kini automatik: ' + today);
+ }
+ }
+ lastAutoDateStr = today;
+}
+
+function escapeHtml(val) {
+ return String(val === undefined || val === null ? '' : val)
+ .replace(/&/g, '&amp;')
+ .replace(/</g, '&lt;')
+ .replace(/>/g, '&gt;')
+ .replace(/"/g, '&quot;')
+ .replace(/'/g, '&#39;');
+}
+
+function strTrim(val) {
+ if (val === undefined || val === null) return '';
+ return String(val).trim();
+}
+
+function cleanLotKey(val) {
+ return strTrim(val).toUpperCase().replace(/-AL$/i, '');
+}
+
+function normalizeRollCode(val) {
+ const s = strTrim(val);
+ if (!s) return '';
+ if (/^\d+$/.test(s)) {
+ const n = parseInt(s, 10);
+ return n < 1000 ? String(n).padStart(3, '0') : String(n);
+ }
+ return s.toUpperCase();
+}
+
+function pad3(num) {
+ return String(num).padStart(3, '0');
+}
+
+function getTodayStr(offsetDays) {
+ const off = offsetDays || 0;
+ const d = new Date();
+ d.setDate(d.getDate() + off);
+ const dd = String(d.getDate()).padStart(2, '0');
+ const mm = String(d.getMonth() + 1).padStart(2, '0');
+ const yyyy = d.getFullYear();
+ return dd + '/' + mm + '/' + yyyy;
+}
+
+function isValidDateDMY(str) {
+ const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(strTrim(str));
+ if (!m) return false;
+ const dd = parseInt(m[1], 10);
+ const mm = parseInt(m[2], 10);
+ const yyyy = parseInt(m[3], 10);
+ if (mm < 1 || mm > 12 || dd < 1 || dd > 31 || yyyy < 2000 || yyyy > 2100) return false;
+ const testDate = new Date(yyyy, mm - 1, dd);
+ return testDate.getFullYear() === yyyy && (testDate.getMonth() + 1) === mm && testDate.getDate() === dd;
+}
+
 function getDraftKey(dept, lotNo) {
- const cleanLot = strTrim(lotNo).toUpperCase().replace(/-AL$/i, '');
+ const cleanLot = cleanLotKey(lotNo);
  if (!cleanLot) return '';
  return dept + '|' + cleanLot;
 }
@@ -770,6 +825,53 @@ function getTotalDraftCount() {
  if (d && Array.isArray(d.rolls)) total += d.rolls.length;
  });
  return total;
+}
+
+function getTotalPendingCount() {
+ const pW = state.logWoven.filter(function(r) { return r._pending; }).length;
+ const pNW = state.logNonWoven.filter(function(r) { return r._pending; }).length;
+ const pAct = Array.isArray(state.pendingActions) ? state.pendingActions.length : 0;
+ return pW + pNW + pAct;
+}
+
+function updateSyncQueueIndicator() {
+ const btn = document.getElementById('btnTopSync');
+ if (!btn) return;
+ const totalPending = getTotalPendingCount();
+ if (totalPending > 0) {
+ btn.textContent = '↻ Sync (' + totalPending + ')';
+ btn.classList.add('has-queue');
+ } else {
+ btn.textContent = '↻ Sync';
+ btn.classList.remove('has-queue');
+ }
+}
+
+function enqueuePendingAction(payload) {
+ if (!Array.isArray(state.pendingActions)) state.pendingActions = [];
+ state.pendingActions.push({
+ id: Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+ createdAt: new Date().toISOString(),
+ payload: payload
+ });
+ saveLocalNow();
+ updateSyncQueueIndicator();
+}
+
+async function sendActionOrQueue(payload, onQueuedMsg) {
+ if (!state.scriptUrl) return { ok: false, queued: false };
+ try {
+ const resp = await postToAppsScript(payload);
+ if (resp && resp.status === 'success') {
+ return { ok: true, resp: resp };
+ }
+ throw new Error((resp && resp.message) || 'Ralat dari Apps Script');
+ } catch (e) {
+ enqueuePendingAction(payload);
+ document.getElementById('syncStatusText').textContent = 'Pending Sync (' + getTotalPendingCount() + ' giliran local)';
+ if (onQueuedMsg) showToast(onQueuedMsg);
+ return { ok: false, queued: true, error: e };
+ }
 }
 
 function saveDraftState() {
@@ -819,17 +921,19 @@ function restoreDraftForActiveLot() {
  if (alMtrSel && draft && draft.alMtr) alMtrSel.value = draft.alMtr;
  state.selectedWovenRolls.forEach(function(code) {
  const n = parseInt(code, 10);
- if (!isNaN(n) && n > state.wovenMax && n <= 50) {
- state.wovenMax = Math.min(50, Math.ceil(n / 5) * 5);
+ if (!isNaN(n) && n > state.wovenMax && n <= WOVEN_MAX_CAP) {
+ state.wovenMax = Math.min(WOVEN_MAX_CAP, Math.ceil(n / 5) * 5);
  }
  });
  } else {
- state.selectedNonWovenRolls = (draft && Array.isArray(draft.rolls)) ? Array.from(new Set(draft.rolls.map(normalizeRollCode))).sort(function(a, b) { return Number(a) - Number(b); }) : [];
+ state.selectedNonWovenRolls = (draft && Array.isArray(draft.rolls))
+ ? Array.from(new Set(draft.rolls.map(normalizeRollCode))).sort(function(a, b) { return Number(a) - Number(b); })
+ : [];
  }
 }
 
 function getRowKey(dept, r) {
- const cleanLot = strTrim(r.Lot_No).toUpperCase().replace(/-AL$/i, '');
+ const cleanLot = cleanLotKey(r.Lot_No);
  const rollStr = normalizeRollCode(r.Roll);
  const dateStr = strTrim(r.Date);
  return dept + '|' + cleanLot + '|' + rollStr + '|' + dateStr;
@@ -847,52 +951,17 @@ function setRowExcelCopied(dept, r, copied) {
  else delete state.excelCopiedKeys[k];
 }
 
-function getTodayStr(offsetDays) {
- const off = offsetDays || 0;
- const d = new Date();
- d.setDate(d.getDate() + off);
- const dd = String(d.getDate()).padStart(2, '0');
- const mm = String(d.getMonth() + 1).padStart(2, '0');
- const yyyy = d.getFullYear();
- return dd + '/' + mm + '/' + yyyy;
-}
-
-function strTrim(val) {
- if (val === undefined || val === null) return '';
- return String(val).trim();
-}
-
-function normalizeRollCode(val) {
- const s = strTrim(val);
- if (!s) return '';
- if (/^\d+$/.test(s)) {
- const n = parseInt(s, 10);
- return n < 1000 ? String(n).padStart(3, '0') : String(n);
+function pruneStaleExcelCopiedKeys() {
+ if (!state.excelCopiedKeys || typeof state.excelCopiedKeys !== 'object') {
+ state.excelCopiedKeys = {};
+ return;
  }
- return s.toUpperCase();
-}
-
-function normalizeLogRow(row, idx) {
- const r = (row && typeof row === 'object') ? Object.assign({}, row) : {};
- const numMtr = Number(r.MTR ?? r.mtr);
- return Object.assign({}, r, {
- Date: strTrim(r.Date ?? r['STOCK IN']),
- Location: strTrim(r.Location),
- Article: strTrim(r.Article).toUpperCase(),
- Item_Master: strTrim(r.Item_Master ?? r.ItemMaster),
- Item_Description: strTrim(r.Item_Description ?? r.Descriptions ?? r.Description),
- Lot_No: strTrim(r.Lot_No ?? r.LotNo).toUpperCase(),
- Roll: normalizeRollCode(r.Roll ?? r['Roll No']),
- Width: strTrim(r.Width ?? r.WIDTH),
- MTR: Number.isFinite(numMtr) ? numMtr : 0,
- Update: (Number(r.Update) === 1 || strTrim(r.Update) === '1') ? 1 : '',
- Status_Sync: strTrim(r.Status_Sync) || 'SHEET',
- Timestamp_ID: strTrim(r.Timestamp_ID) || ('ROW_' + (idx + 1))
+ const activeKeySet = new Set();
+ state.logWoven.forEach(function(r) { activeKeySet.add(getRowKey('Woven', r)); });
+ state.logNonWoven.forEach(function(r) { activeKeySet.add(getRowKey('Non-Woven', r)); });
+ Object.keys(state.excelCopiedKeys).forEach(function(k) {
+ if (!activeKeySet.has(k)) delete state.excelCopiedKeys[k];
  });
-}
-
-function pad3(num) {
- return String(num).padStart(3, '0');
 }
 
 function showToast(msg) {
@@ -901,54 +970,18 @@ function showToast(msg) {
  t.textContent = msg;
  t.style.display = 'block';
  clearTimeout(window._toastTimer);
- window._toastTimer = setTimeout(function() { t.style.display = 'none'; }, 3200);
+ window._toastTimer = setTimeout(function() { t.style.display = 'none'; }, 3400);
 }
 
-function showError(titleOrMsg, userMsg, detail, retryFn) {
+function showError(msg) {
  const b = document.getElementById('errBanner');
  if (!b) return;
-
- if (!titleOrMsg && !userMsg) {
- _lastErrorRetryFn = null;
+ if (!msg) {
  b.style.display = 'none';
- const retryBtn = document.getElementById('errRetryBtn');
- if (retryBtn) {
- retryBtn.classList.add('hidden');
- retryBtn.onclick = null;
- }
+ b.textContent = '';
  return;
  }
-
- const titleEl = document.getElementById('errBannerTitle');
- const msgEl = document.getElementById('errBannerMsg');
- const detailEl = document.getElementById('errBannerDetail');
- const retryBtn = document.getElementById('errRetryBtn');
-
- if (typeof userMsg === 'string' && userMsg.length > 0) {
- if (titleEl) titleEl.textContent = titleOrMsg || 'Ralat Sistem';
- if (msgEl) msgEl.textContent = userMsg;
- if (detailEl) detailEl.textContent = detail ? ('Butiran: ' + detail) : '';
- } else {
- if (titleEl) titleEl.textContent = 'Perhatian / Ralat';
- if (msgEl) msgEl.textContent = String(titleOrMsg);
- if (detailEl) detailEl.textContent = detail ? ('Butiran: ' + detail) : '';
- }
-
- _lastErrorRetryFn = (typeof retryFn === 'function') ? retryFn : null;
- if (retryBtn) {
- if (_lastErrorRetryFn) {
- retryBtn.classList.remove('hidden');
- retryBtn.onclick = function() {
- const fn = _lastErrorRetryFn;
- showError('');
- if (fn) fn();
- };
- } else {
- retryBtn.classList.add('hidden');
- retryBtn.onclick = null;
- }
- }
-
+ b.textContent = msg;
  b.style.display = 'block';
 }
 
@@ -956,13 +989,10 @@ let _saveLocalTimer = null;
 function saveLocalNow() {
  try {
  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+ return true;
  } catch (e) {
- showError(
- 'Penyimpanan Telefon Penuh',
- 'Data tidak dapat disimpan ke localStorage. Muat turun Backup (.json) atau kosongkan data lama.',
- e && e.message ? e.message : String(e),
- null
- );
+ showError('Penyimpanan tempatan penuh: ' + e.message);
+ return false;
  }
 }
 function saveLocal() {
@@ -971,22 +1001,26 @@ function saveLocal() {
 }
 
 function loadLocal() {
+ let migratedFromLegacy = false;
  try {
- const raw = localStorage.getItem(STORAGE_KEY) ||
- localStorage.getItem('nnw_checker_v2_7_state') ||
- localStorage.getItem('nnw_checker_v2_6_state') ||
- localStorage.getItem('nnw_checker_v2_5_state') ||
- localStorage.getItem('nnw_checker_v2_4_state') ||
- localStorage.getItem('nnw_checker_v2_3_state') ||
- localStorage.getItem('nnw_checker_v2_2_state') ||
- localStorage.getItem('nnw_checker_v2_1_state') ||
- localStorage.getItem('nnw_checker_v2_0_state');
+ let raw = localStorage.getItem(STORAGE_KEY);
+ if (!raw) {
+ for (let i = 0; i < LEGACY_STORAGE_KEYS.length; i++) {
+ const legacyRaw = localStorage.getItem(LEGACY_STORAGE_KEYS[i]);
+ if (legacyRaw) {
+ raw = legacyRaw;
+ migratedFromLegacy = true;
+ break;
+ }
+ }
+ }
  if (raw) {
  const parsed = JSON.parse(raw);
  if (parsed && typeof parsed === 'object') {
  state = Object.assign({}, state, parsed);
  if (!state.draftsByLot || typeof state.draftsByLot !== 'object') state.draftsByLot = {};
  if (!state.excelCopiedKeys || typeof state.excelCopiedKeys !== 'object') state.excelCopiedKeys = {};
+ if (!Array.isArray(state.pendingActions)) state.pendingActions = [];
  if (!state.activeLotWoven || typeof state.activeLotWoven !== 'object') state.activeLotWoven = emptyLotForm(100);
  if (!state.activeLotNonWoven || typeof state.activeLotNonWoven !== 'object') state.activeLotNonWoven = emptyLotForm(100);
  if (!Array.isArray(state.customLotsWoven)) state.customLotsWoven = [];
@@ -994,20 +1028,28 @@ function loadLocal() {
  if (!Array.isArray(state.selectedWovenRolls)) state.selectedWovenRolls = [];
  if (!Array.isArray(state.selectedNonWovenRolls)) state.selectedNonWovenRolls = [];
  if (!Array.isArray(state.logWoven)) state.logWoven = [];
- else state.logWoven = state.logWoven.map(normalizeLogRow);
  if (!Array.isArray(state.logNonWoven)) state.logNonWoven = [];
- else state.logNonWoven = state.logNonWoven.map(normalizeLogRow);
  if (!Array.isArray(state.masterWoven)) state.masterWoven = [];
  if (!Array.isArray(state.masterNonWoven)) state.masterNonWoven = [];
- if (typeof state.wovenMax !== 'number' || state.wovenMax < 5 || state.wovenMax > 50) state.wovenMax = 30;
+ if (typeof state.wovenMax !== 'number' || state.wovenMax < 5 || state.wovenMax > WOVEN_MAX_CAP) state.wovenMax = 30;
  }
  }
  } catch (e) {}
+
  if (!state.scriptUrl) state.scriptUrl = DEFAULT_EXEC_URL;
- if (!state.tgBotToken) state.tgBotToken = '';
- if (!state.tgChatId) state.tgChatId = '';
- document.getElementById('chkDate').value = getTodayStr(0);
+
+ // Bersihkan kunci localStorage versi lama selepas migrasi berjaya disimpan
+ if (migratedFromLegacy && saveLocalNow()) {
+ LEGACY_STORAGE_KEYS.forEach(function(k) {
+ try { localStorage.removeItem(k); } catch (e) {}
+ });
+ }
+
+ const today = getTodayStr(0);
+ lastAutoDateStr = today;
+ document.getElementById('chkDate').value = today;
  document.getElementById('scriptUrlInput').value = state.scriptUrl;
+ updateSyncQueueIndicator();
 }
 
 function getActiveLotObj() {
@@ -1026,8 +1068,8 @@ function hasLotOrItemIdentity(obj) {
 
 function isSameOptionItem(a, b) {
  if (!a || !b) return false;
- const lotA = strTrim(a.Lot_No).toUpperCase().replace(/-AL$/i, '');
- const lotB = strTrim(b.Lot_No).toUpperCase().replace(/-AL$/i, '');
+ const lotA = cleanLotKey(a.Lot_No);
+ const lotB = cleanLotKey(b.Lot_No);
  if (lotA && lotB) return lotA === lotB;
  if (!lotA && !lotB) {
  const imA = strTrim(a.Item_Master).toUpperCase();
@@ -1040,15 +1082,14 @@ function isSameOptionItem(a, b) {
 }
 
 function getRollCountsForLot(dept, lotNo) {
- const cleanTarget = strTrim(lotNo).toUpperCase().replace(/-AL$/i, '');
+ const cleanTarget = cleanLotKey(lotNo);
  if (!cleanTarget) return { synced: 0, excel: 0, pending: 0, draft: 0 };
  const logList = dept === 'Woven' ? state.logWoven : state.logNonWoven;
  let synced = 0;
  let excel = 0;
  let pending = 0;
  logList.forEach(function(r) {
- const rLot = strTrim(r.Lot_No).toUpperCase().replace(/-AL$/i, '');
- if (rLot === cleanTarget) {
+ if (cleanLotKey(r.Lot_No) === cleanTarget) {
  if (r._pending) pending += 1;
  else synced += 1;
  if (isRowExcelCopied(dept, r)) excel += 1;
@@ -1067,12 +1108,15 @@ function getCombinedLotOptionsForDept() {
  const map = new Map();
 
  function upsertLot(it, sourceLabel) {
- const cleanLot = strTrim(it.Lot_No).toUpperCase().replace(/-AL$/i, '');
+ const rawLot = strTrim(it.Lot_No);
+ const isAlRow = /-AL$/i.test(rawLot);
+ const cleanLot = cleanLotKey(rawLot);
  const art = strTrim(it.Article).toUpperCase();
  const im = strTrim(it.Item_Master).toUpperCase();
  if (!cleanLot && !art && !im) return;
 
  const mapKey = cleanLot ? ('LOT|' + cleanLot) : ('MASTER|' + art + '|' + im);
+ const numMtr = Number(it.MTR) || 0;
 
  if (map.has(mapKey)) {
  const ex = map.get(mapKey);
@@ -1080,7 +1124,11 @@ function getCombinedLotOptionsForDept() {
  if (!ex.Item_Master && it.Item_Master) ex.Item_Master = it.Item_Master;
  if (!ex.Item_Description && it.Item_Description) ex.Item_Description = it.Item_Description;
  if (!ex.Width && it.Width) ex.Width = it.Width;
- if (it.MTR) ex.MTR = Number(it.MTR);
+ // Elak baris -AL menimpa MTR standard Lot dari Master/Custom/Log biasa
+ if (numMtr > 0 && !isAlRow && (!ex._hasStdMtr || sourceLabel !== 'Log Aktif')) {
+ ex.MTR = numMtr;
+ ex._hasStdMtr = true;
+ }
  if (!ex.Location && it.Location) ex.Location = it.Location;
  } else {
  const c = cleanLot ? getRollCountsForLot(state.dept, cleanLot) : { synced: 0, pending: 0, draft: 0 };
@@ -1090,7 +1138,8 @@ function getCombinedLotOptionsForDept() {
  Item_Master: it.Item_Master || '',
  Item_Description: it.Item_Description || '',
  Width: it.Width || '',
- MTR: Number(it.MTR) || 100,
+ MTR: numMtr || 100,
+ _hasStdMtr: numMtr > 0 && !isAlRow,
  Location: it.Location || '',
  source: sourceLabel,
  syncedCount: c.synced,
@@ -1169,6 +1218,7 @@ function updateLotHeaderDisplay() {
  const rollInfo = lot ? (' (' + counts.synced + ' roll • ' + counts.excel + ' excel' + (counts.draft > 0 ? (' +' + counts.draft + ' draf') : '') + ')') : '';
  const thumbName = lot || (article ? (article + ' (Tiada Lot)') : ('Pilih Lot ' + state.dept));
  document.getElementById('thumbLotLabel').textContent = lot ? (lot + rollInfo) : thumbName;
+ updateSyncQueueIndicator();
 }
 
 function switchRelativeLot(step) {
@@ -1188,7 +1238,7 @@ function switchRelativeLot(step) {
 function clearActiveLotForDept() {
  const isWoven = state.dept === 'Woven';
  const curObj = getActiveLotObj();
- const cleanCurLot = strTrim(curObj.Lot_No).toUpperCase().replace(/-AL$/i, '');
+ const cleanCurLot = cleanLotKey(curObj.Lot_No);
 
  if (cleanCurLot && state.draftsByLot) {
  delete state.draftsByLot[state.dept + '|' + cleanCurLot];
@@ -1397,7 +1447,7 @@ function openEditActiveLotModal() {
  return;
  }
  isEditingExistingLot = true;
- editingOrigLotNo = strTrim(it.Lot_No).toUpperCase();
+ editingOrigLotNo = cleanLotKey(it.Lot_No);
  editingOrigItemMaster = strTrim(it.Item_Master).toUpperCase();
  editingOrigArticle = strTrim(it.Article).toUpperCase();
  document.getElementById('lotFormModalTitle').textContent = 'Edit Lot (' + state.dept + ')';
@@ -1417,7 +1467,7 @@ function closeLotFormModal() {
 }
 
 function saveLotFormModal() {
- const lotNo = strTrim(document.getElementById('modalLotNo').value).toUpperCase();
+ const lotNo = cleanLotKey(document.getElementById('modalLotNo').value);
  if (!lotNo) {
  showToast('Sila masukkan Lot No');
  return;
@@ -1437,13 +1487,13 @@ function saveLotFormModal() {
  const customKey = isWoven ? 'customLotsWoven' : 'customLotsNonWoven';
  const masterKey = isWoven ? 'masterWoven' : 'masterNonWoven';
 
- const idx = state[customKey].findIndex(function(x) { return strTrim(x.Lot_No).toUpperCase() === lotNo; });
+ const idx = state[customKey].findIndex(function(x) { return cleanLotKey(x.Lot_No) === lotNo; });
  if (idx >= 0) state[customKey][idx] = newObj;
  else state[customKey].push(newObj);
 
  let masterUpdated = false;
  const mIdx = state[masterKey].findIndex(function(m) {
- const mLot = strTrim(m.Lot_No).toUpperCase();
+ const mLot = cleanLotKey(m.Lot_No);
  const mIm = strTrim(m.Item_Master).toUpperCase();
  const mArt = strTrim(m.Article).toUpperCase();
  if (mLot && (mLot === lotNo || (editingOrigLotNo && mLot === editingOrigLotNo))) return true;
@@ -1457,7 +1507,7 @@ function saveLotFormModal() {
 
  setActiveLotObj(newObj);
  restoreDraftForActiveLot();
- saveLocal();
+ saveLocalNow();
  updateLotHeaderDisplay();
  if (isWoven) renderWovenGrid();
  else renderNonWovenChips();
@@ -1466,42 +1516,28 @@ function saveLotFormModal() {
  closeLotFormModal();
  showToast('Lot ' + lotNo + ' sedia digunakan');
 
+ // Kemas kini 1 baris Master secara selamat (tanpa menimpa peranti lain)
  if (masterUpdated && state.scriptUrl) {
- syncMasterToSheet(true);
+ sendActionOrQueue({
+ action: 'upsertMasterItem',
+ dept: state.dept,
+ item: newObj,
+ origLotNo: editingOrigLotNo,
+ origItemMaster: editingOrigItemMaster,
+ origArticle: editingOrigArticle
+ }, 'Edit Master disimpan local (Pending Sync)');
  }
 }
 
 async function fetchWithTimeout(url, options, timeoutMs) {
- const ms = timeoutMs || 12000;
+ const ms = timeoutMs || 25000;
  const controller = new AbortController();
  const timer = setTimeout(function() { controller.abort(); }, ms);
  try {
  const opts = Object.assign({}, options || {}, { signal: controller.signal });
  return await fetch(url, opts);
- } catch (err) {
- if (err && err.name === 'AbortError') {
- throw new Error('Sambungan tamat masa (' + Math.round(ms / 1000) + 's). Semak internet atau cuba lagi.');
- }
- throw err;
  } finally {
  clearTimeout(timer);
- }
-}
-
-function parseAppsScriptJson(rawText, contextLabel) {
- try {
- const parsed = JSON.parse(rawText);
- if (!parsed || typeof parsed !== 'object') {
- throw new Error('Respons JSON kosong atau tidak sah');
- }
- return parsed;
- } catch (e) {
- const snippet = strTrim(rawText).replace(/\s+/g, ' ').slice(0, 120);
- throw new Error(
- (contextLabel || 'Apps Script') +
- ' memulangkan bukan JSON sah (Semak Deploy: Anyone / URL /exec)' +
- (snippet ? ': ' + snippet : '')
- );
  }
 }
 
@@ -1511,18 +1547,13 @@ async function postToAppsScript(payloadObj) {
  redirect: 'follow',
  headers: { 'Content-Type': 'text/plain;charset=utf-8' },
  body: JSON.stringify(payloadObj)
- }, 15000);
-
- if (!res.ok) {
- throw new Error('HTTP ' + res.status + ' (' + (res.statusText || 'Ralat Pelayan') + ')');
- }
-
+ }, 25000);
  const text = await res.text();
- const json = parseAppsScriptJson(text, 'Apps Script');
- if (json.ok === false || json.success === false || json.status === 'error') {
- throw new Error(json.error || json.message || 'Ralat daripada Apps Script');
+ try {
+ return JSON.parse(text);
+ } catch (e) {
+ throw new Error('Apps Script memulangkan HTML/Ralat (Semak Deploy: Anyone)');
  }
- return json;
 }
 
 function setDept(dept) {
@@ -1530,6 +1561,7 @@ function setDept(dept) {
  saveDraftState();
  }
  state.dept = dept;
+ showAllRecordsLimit = false;
  document.body.classList.toggle('theme-nonwoven', dept === 'Non-Woven');
  document.getElementById('btnDeptWoven').className = 'dept-btn' + (dept === 'Woven' ? ' active-woven' : '');
  document.getElementById('btnDeptNonWoven').className = 'dept-btn' + (dept === 'Non-Woven' ? ' active-nonwoven' : '');
@@ -1575,12 +1607,15 @@ function switchTab(tab, el) {
  if (pane) pane.classList.add('active');
  if (el) el.classList.add('active');
  document.getElementById('thumbLotSwitcherBar').classList.toggle('hidden', tab !== 'checking');
- if (tab === 'records') renderRecords();
+ if (tab === 'records') {
+ showAllRecordsLimit = false;
+ renderRecords();
+ }
  if (tab === 'master') renderMasterTable();
 }
 
 function adjustWovenMax(delta) {
- state.wovenMax = Math.min(50, Math.max(5, state.wovenMax + delta));
+ state.wovenMax = Math.min(WOVEN_MAX_CAP, Math.max(5, state.wovenMax + delta));
  document.getElementById('lblMaxWoven').textContent = pad3(state.wovenMax);
  saveLocal();
  renderWovenGrid();
@@ -1597,10 +1632,10 @@ function getWovenRollStatesForLot(lot) {
  const savedUnlocked = new Set();
  const alRolls = new Set();
  if (!lot) return { locked: locked, savedUnlocked: savedUnlocked, alRolls: alRolls };
- const cleanLot = strTrim(lot).toUpperCase().replace(/-AL$/i, '');
+ const cleanLot = cleanLotKey(lot);
  state.logWoven.forEach(function(r) {
  const rawLot = strTrim(r.Lot_No).toUpperCase();
- const rLot = rawLot.replace(/-AL$/i, '');
+ const rLot = cleanLotKey(rawLot);
  if (rLot === cleanLot) {
  const code = pad3(Number(r.Roll) || r.Roll);
  if (/-AL$/i.test(rawLot)) {
@@ -1699,12 +1734,11 @@ function toggleWovenRoll(code) {
 
 function getExistingNonWovenRollSetForActiveLot() {
  const lotObj = getActiveLotObj();
- const cleanLot = strTrim(lotObj.Lot_No).toUpperCase().replace(/-AL$/i, '');
+ const cleanLot = cleanLotKey(lotObj.Lot_No);
  const set = new Set();
  if (cleanLot) {
  state.logNonWoven.forEach(function(r) {
- const rLot = strTrim(r.Lot_No).toUpperCase().replace(/-AL$/i, '');
- if (rLot === cleanLot) {
+ if (cleanLotKey(r.Lot_No) === cleanLot) {
  const code = normalizeRollCode(r.Roll);
  if (code) set.add(code);
  }
@@ -1719,14 +1753,13 @@ function getExistingNonWovenRollSetForActiveLot() {
 
 function getLastNonWovenRollInfoForActiveLot() {
  const lotObj = getActiveLotObj();
- const cleanLot = strTrim(lotObj.Lot_No).toUpperCase().replace(/-AL$/i, '');
+ const cleanLot = cleanLotKey(lotObj.Lot_No);
  let maxNum = 0;
  let lastCode = '';
 
  if (cleanLot) {
  state.logNonWoven.forEach(function(r) {
- const rLot = strTrim(r.Lot_No).toUpperCase().replace(/-AL$/i, '');
- if (rLot === cleanLot) {
+ if (cleanLotKey(r.Lot_No) === cleanLot) {
  const code = normalizeRollCode(r.Roll);
  const n = parseInt(code, 10);
  if (!isNaN(n) && n >= maxNum) {
@@ -1780,7 +1813,9 @@ function addNonWovenRange() {
  const rawE = strTrim(document.getElementById('nwRangeEnd').value);
  const s = parseInt(rawS, 10);
  const e = parseInt(rawE, 10);
- if (isNaN(s) || isNaN(e) || e < s || s < 1) return showToast('Julat roll tidak sah');
+ if (isNaN(s) || isNaN(e) || e < s || s < 1 || e > NW_MAX_ROLL_NUM) {
+ return showToast('Julat roll tidak sah (1 hingga ' + NW_MAX_ROLL_NUM + ')');
+ }
  if (e - s > 200) return showToast('Maksimum 200 roll sekali tambah');
 
  const existingSet = getExistingNonWovenRollSetForActiveLot();
@@ -1810,8 +1845,8 @@ function addNonWovenRange() {
  showToast('⛔ Semua roll (' + skippedDups[0] + '–' + skippedDups[skippedDups.length - 1] + ') sudah wujud dalam Sheet/Draf!');
  } else if (skippedDups.length > 0) {
  showToast('Ditambah ' + addedCount + ' roll (' + skippedDups.length + ' bertindih diabaikan)');
- } else if (info.missingNums.length > 0) {
- showToast('⚠️ Perhatian: Roll ' + info.missingRanges.join(', ') + ' terskip!');
+ } else if (info.totalMissingCount > 0) {
+ showToast('⚠️ Perhatian: Roll ' + info.missingRanges.slice(0, 5).join(', ') + ' terskip!');
  } else {
  showToast('Ditambah ' + addedCount + ' roll (' + normalizeRollCode(s) + ' – ' + normalizeRollCode(e) + ')');
  }
@@ -1825,8 +1860,16 @@ function addNonWovenSingles() {
  const draftSet = new Set(state.selectedNonWovenRolls.map(normalizeRollCode));
  let addedCount = 0;
  const skippedDups = [];
+ const invalidInputs = [];
 
  parts.forEach(function(p) {
+ if (/^\d+$/.test(p)) {
+ const numVal = parseInt(p, 10);
+ if (numVal < 1 || numVal > NW_MAX_ROLL_NUM) {
+ invalidInputs.push(p);
+ return;
+ }
+ }
  const code = normalizeRollCode(p);
  if (!code) return;
  if (existingSet.has(code)) {
@@ -1844,12 +1887,14 @@ function addNonWovenSingles() {
  renderNonWovenChips();
 
  const info = getNonWovenSequenceAnalysis();
- if (skippedDups.length > 0 && addedCount === 0) {
+ if (invalidInputs.length > 0) {
+ showToast('⚠️ Nombor roll tidak sah diabaikan: ' + invalidInputs.slice(0, 5).join(', '));
+ } else if (skippedDups.length > 0 && addedCount === 0) {
  showToast('⛔ Roll ' + skippedDups.join(', ') + ' sudah ada dalam Sheet/Draf (elak bertindih)!');
  } else if (skippedDups.length > 0) {
  showToast('Ditambah ' + addedCount + ' roll (Roll ' + skippedDups.join(', ') + ' bertindih diabaikan)');
- } else if (info.missingNums.length > 0) {
- showToast('⚠️ Perhatian: Roll ' + info.missingRanges.join(', ') + ' terskip!');
+ } else if (info.totalMissingCount > 0) {
+ showToast('⚠️ Perhatian: Roll ' + info.missingRanges.slice(0, 5).join(', ') + ' terskip!');
  }
 }
 
@@ -1873,35 +1918,22 @@ function formatRollDisplay(num) {
 
 function getNonWovenSequenceAnalysis() {
  const lotObj = getActiveLotObj();
- const cleanLot = strTrim(lotObj.Lot_No).toUpperCase().replace(/-AL$/i, '');
+ const cleanLot = cleanLotKey(lotObj.Lot_No);
  const sheetRolls = [];
- const rawSamples = [];
 
  if (cleanLot) {
  state.logNonWoven.forEach(function(r) {
- const rLot = strTrim(r.Lot_No).toUpperCase().replace(/-AL$/i, '');
- if (rLot === cleanLot) {
- const raw = strTrim(r.Roll);
- if (raw) rawSamples.push(raw);
- const n = parseInt(raw, 10);
- if (!isNaN(n)) sheetRolls.push(n);
+ if (cleanLotKey(r.Lot_No) === cleanLot) {
+ const n = parseInt(strTrim(r.Roll), 10);
+ if (!isNaN(n) && n > 0) sheetRolls.push(n);
  }
  });
  }
 
  const draftRolls = [];
  state.selectedNonWovenRolls.forEach(function(raw) {
- const s = strTrim(raw);
- if (s) rawSamples.push(s);
- const n = parseInt(s, 10);
- if (!isNaN(n)) draftRolls.push(n);
- });
-
- let padLen = 0;
- rawSamples.forEach(function(s) {
- if (/^0\d+$/.test(s) && s.length > padLen) {
- padLen = s.length;
- }
+ const n = parseInt(strTrim(raw), 10);
+ if (!isNaN(n) && n > 0) draftRolls.push(n);
  });
 
  const sheetUnique = Array.from(new Set(sheetRolls)).sort(function(a, b) { return a - b; });
@@ -1909,20 +1941,35 @@ function getNonWovenSequenceAnalysis() {
 
  const missingNums = [];
  const missingRanges = [];
+ let totalMissingCount = 0;
+ let isTruncated = false;
+
  if (allNums.length >= 2) {
  for (let i = 0; i < allNums.length - 1; i++) {
  const cur = allNums[i];
  const nxt = allNums[i + 1];
- if (nxt - cur > 1) {
+ const gap = nxt - cur - 1;
+ if (gap > 0) {
  const startMiss = cur + 1;
  const endMiss = nxt - 1;
- for (let m = startMiss; m <= endMiss; m++) {
- missingNums.push(m);
- }
+ totalMissingCount += gap;
+
  if (startMiss === endMiss) {
- missingRanges.push(formatRollDisplay(startMiss, padLen));
+ missingRanges.push(formatRollDisplay(startMiss));
  } else {
- missingRanges.push(formatRollDisplay(startMiss, padLen) + '–' + formatRollDisplay(endMiss, padLen));
+ missingRanges.push(formatRollDisplay(startMiss) + '–' + formatRollDisplay(endMiss));
+ }
+
+ // Hadkan pengumpulan array supaya pelayar tidak beku jika tersilap taip angka besar
+ if (missingNums.length < NW_MAX_SKIP_TRACK) {
+ const remainingCap = NW_MAX_SKIP_TRACK - missingNums.length;
+ const take = Math.min(gap, remainingCap);
+ for (let m = 0; m < take; m++) {
+ missingNums.push(startMiss + m);
+ }
+ if (gap > remainingCap) isTruncated = true;
+ } else {
+ isTruncated = true;
  }
  }
  }
@@ -1933,13 +1980,18 @@ function getNonWovenSequenceAnalysis() {
  allNums: allNums,
  missingNums: missingNums,
  missingRanges: missingRanges,
- padLen: padLen
+ totalMissingCount: totalMissingCount,
+ isTruncated: isTruncated
  };
 }
 
 function fillAllSkippedNonWovenRolls() {
  const info = getNonWovenSequenceAnalysis();
- if (!info.missingNums || info.missingNums.length === 0) return;
+ if (!info.totalMissingCount) return;
+ if (info.totalMissingCount > NW_MAX_AUTOFILL_SKIP) {
+ showToast('⛔ Terlalu banyak roll terskip (' + info.totalMissingCount + '). Semak jika ada nombor roll tersilap taip!');
+ return;
+ }
  const existingSet = getExistingNonWovenRollSetForActiveLot();
  const set = new Set(state.selectedNonWovenRolls.map(normalizeRollCode));
  let added = 0;
@@ -1977,9 +2029,10 @@ function updateNonWovenSequenceMemo() {
  }
  prefillNextNonWovenStart();
 
- if (info.missingNums.length > 0) {
- memoTitle.textContent = '⚠️ Memo Info: ' + info.missingNums.length + ' Nombor Roll Terskip!';
- memoList.textContent = 'Roll terskip: ' + info.missingRanges.join(', ');
+ if (info.totalMissingCount > 0) {
+ memoTitle.textContent = '⚠️ Memo Info: ' + info.totalMissingCount.toLocaleString() + ' Nombor Roll Terskip!';
+ const previewRanges = info.missingRanges.slice(0, 20).join(', ') + (info.missingRanges.length > 20 ? ' ...' : '');
+ memoList.textContent = 'Roll terskip: ' + previewRanges + (info.totalMissingCount > NW_MAX_AUTOFILL_SKIP ? ' (Semak angka besar yang mungkin tersilap taip)' : '');
  memoBox.classList.remove('hidden');
  } else {
  memoBox.classList.add('hidden');
@@ -2031,28 +2084,23 @@ function updateSummary() {
  }
 }
 
-function clearPendingByIds(logKey, sentRows, respSyncedIds) {
- const targetIds = new Set(
- Array.isArray(respSyncedIds) && respSyncedIds.length > 0
- ? respSyncedIds.map(function(id) { return strTrim(id); }).filter(Boolean)
- : sentRows.map(function(r) { return strTrim(r.Timestamp_ID); }).filter(Boolean)
- );
- if (targetIds.size === 0) return;
- state[logKey].forEach(function(item) {
- if (targetIds.has(strTrim(item.Timestamp_ID))) {
- delete item._pending;
- }
- });
-}
-
 async function submitChecking() {
  if (isSubmitting) return;
+ checkMidnightDateRollover();
+
  const lotObj = getActiveLotObj();
- const lot = strTrim(lotObj.Lot_No);
+ const lot = cleanLotKey(lotObj.Lot_No);
  if (!lot) {
  if (hasLotOrItemIdentity(lotObj)) openEditActiveLotModal();
  else openNewLotModal();
  return showToast('Sila masukkan Lot No dahulu');
+ }
+
+ const dateEl = document.getElementById('chkDate');
+ const dateStr = strTrim(dateEl.value) || getTodayStr(0);
+ if (!isValidDateDMY(dateStr)) {
+ dateEl.focus();
+ return showToast('Format tarikh tidak sah! Guna DD/MM/YYYY (cth: ' + getTodayStr(0) + ')');
  }
 
  const article = strTrim(lotObj.Article);
@@ -2061,11 +2109,11 @@ async function submitChecking() {
  const width = strTrim(lotObj.Width);
  const stdMtr = Number(lotObj.MTR) || 100;
  const location = strTrim(lotObj.Location);
- const dateStr = strTrim(document.getElementById('chkDate').value) || getTodayStr(0);
  const stampBase = Date.now();
+ const deptNow = state.dept;
 
  let rows = [];
- if (state.dept === 'Woven') {
+ if (deptNow === 'Woven') {
  if (state.selectedWovenRolls.length === 0) return showToast('Pilih sekurang-kurangnya 1 roll');
  const alRoll = document.getElementById('wovenAlRoll').value;
  const alMtr = Number(document.getElementById('wovenAlMtr').value) || 140;
@@ -2118,7 +2166,7 @@ async function submitChecking() {
 
  try {
  clearCurrentSelection();
- saveLocal();
+ saveLocalNow();
  updateLotHeaderDisplay();
  renderRecords();
 
@@ -2126,11 +2174,21 @@ async function submitChecking() {
  try {
  showError('');
  document.getElementById('syncStatusText').textContent = 'Menghantar ke Google Sheet (A:L)...';
- const resp = await postToAppsScript({ action: 'appendLogs', dept: state.dept, rows: rows });
+ const resp = await postToAppsScript({ action: 'appendLogs', dept: deptNow, rows: rows });
  if (resp && resp.status === 'success') {
- const key = state.dept === 'Woven' ? 'logWoven' : 'logNonWoven';
- clearPendingByIds(key, rows, resp.syncedIds);
- saveLocal();
+ const key = deptNow === 'Woven' ? 'logWoven' : 'logNonWoven';
+ const confirmedIds = Array.isArray(resp.syncedIds)
+ ? resp.syncedIds
+ : rows.map(function(x) { return x.Timestamp_ID; });
+ const confirmedSet = new Set(confirmedIds);
+
+ state[key].forEach(function(item) {
+ if (item.Timestamp_ID && confirmedSet.has(item.Timestamp_ID)) {
+ delete item._pending;
+ }
+ });
+
+ saveLocalNow();
  updateLotHeaderDisplay();
  renderRecords();
  if (state.dept === 'Woven') renderWovenGrid();
@@ -2142,12 +2200,7 @@ async function submitChecking() {
  }
  } catch (e) {
  document.getElementById('syncStatusText').textContent = 'Pending Sync (Disimpan Local)';
- showError(
- 'Gagal Hantar ke Google Sheet',
- 'Rekod telah disimpan di telefon sebagai Pending Sync. Tekan Cuba Lagi atau Sync kemudian.',
- e && e.message ? e.message : String(e),
- function() { syncTwoWay(); }
- );
+ showError('Gagal hantar ke Sheet: ' + e.message + '. Data disimpan di telefon.');
  showToast('Disimpan Local (Pending Sync)');
  }
  } else {
@@ -2156,7 +2209,13 @@ async function submitChecking() {
  } finally {
  isSubmitting = false;
  if (btn) btn.disabled = false;
+ updateSyncQueueIndicator();
  }
+}
+
+function onRecordsFilterChange() {
+ showAllRecordsLimit = false;
+ renderRecords();
 }
 
 function getFilteredRecords() {
@@ -2177,20 +2236,19 @@ function getFilteredRecords() {
  });
 }
 
-function toggleExcelCopiedManual(idx) {
- const rows = getFilteredRecords();
- const r = rows[idx];
- if (!r) return;
- const current = isRowExcelCopied(state.dept, r);
+function toggleExcelCopiedManual(rec) {
+ if (!rec) return;
+ const current = isRowExcelCopied(state.dept, rec);
  const nextState = !current;
- r.Update = nextState ? 1 : '';
- setRowExcelCopied(state.dept, r, nextState);
- saveLocal();
+ rec.Update = nextState ? 1 : '';
+ setRowExcelCopied(state.dept, rec, nextState);
+ saveLocalNow();
+ updateLotHeaderDisplay();
  renderRecords();
  if (state.dept === 'Woven') renderWovenGrid();
  else renderNonWovenChips();
- syncUpdateFlagToSheet([r], nextState ? 1 : '');
- showToast(nextState ? ('Roll ' + r.Roll + ' ditanda Update=1 & Lock') : ('Roll ' + r.Roll + ' dibuka semula (Update kosong)'));
+ syncUpdateFlagToSheet([rec], nextState ? 1 : '');
+ showToast(nextState ? ('Roll ' + rec.Roll + ' ditanda Update=1 & Lock') : ('Roll ' + rec.Roll + ' dibuka semula (Update kosong)'));
 }
 
 function makeCell(text, bold) {
@@ -2205,7 +2263,6 @@ function makeCell(text, bold) {
  return td;
 }
 
-let showAllRecordsLimit = false;
 function renderRecords() {
  const rows = getFilteredRecords();
  const tbody = document.getElementById('recordsTbody');
@@ -2215,14 +2272,14 @@ function renderRecords() {
  const lotSet = new Set();
  rows.forEach(function(r) {
  totalMtr += Number(r.MTR) || 0;
- const baseLot = String(r.Lot_No || '').replace(/-AL$/i, '');
+ const baseLot = cleanLotKey(r.Lot_No);
  if (baseLot) lotSet.add(baseLot);
  });
 
  const maxRender = showAllRecordsLimit ? rows.length : Math.min(rows.length, 150);
  const visibleRows = rows.slice(0, maxRender);
 
- visibleRows.forEach(function(r, idx) {
+ visibleRows.forEach(function(r) {
  const isAl = /-AL$/i.test(String(r.Lot_No || ''));
  const copied = isRowExcelCopied(state.dept, r);
 
@@ -2284,7 +2341,7 @@ function renderRecords() {
  btnToggle.type = 'button';
  btnToggle.className = 'btn ' + (copied ? 'btn-secondary' : 'btn-success') + ' btn-xs';
  btnToggle.textContent = copied ? '↺' : '✓';
- btnToggle.onclick = (function(i) { return function() { toggleExcelCopiedManual(i); }; })(idx);
+ btnToggle.onclick = (function(rec) { return function() { toggleExcelCopiedManual(rec); }; })(r);
  tdAct.appendChild(btnToggle);
 
  const btnDel = document.createElement('button');
@@ -2292,7 +2349,7 @@ function renderRecords() {
  btnDel.className = 'btn btn-danger btn-xs';
  btnDel.textContent = '×';
  btnDel.onclick = (function(rec) {
- return function() { deleteRecord(rec.Lot_No, rec.Roll, rec.Date, rec.Timestamp_ID); };
+ return function() { deleteRecord(rec); };
  })(r);
  tdAct.appendChild(btnDel);
 
@@ -2325,15 +2382,17 @@ function renderRecords() {
 
  const allLots = new Set();
  allDept.forEach(function(r) {
- const b = strTrim(r.Lot_No).replace(/-AL$/i, '');
+ const b = cleanLotKey(r.Lot_No);
  if (b) allLots.add(b);
  });
  const arcSel = document.getElementById('archiveLotSelect');
+ const prevArc = arcSel.value;
  arcSel.innerHTML = '<option value="">-- Pilih Lot Lengkap untuk Arkib --</option>';
- Array.from(allLots).forEach(function(l) {
+ Array.from(allLots).sort().forEach(function(l) {
  const opt = document.createElement('option');
  opt.value = l;
  opt.textContent = l;
+ if (l === prevArc) opt.selected = true;
  arcSel.appendChild(opt);
  });
 }
@@ -2343,24 +2402,17 @@ function syncUpdateFlagToSheet(targetRows, updateVal) {
  const items = targetRows.map(function(r) {
  return {
  Lot_No: r.Lot_No,
- Roll: String(r.Roll),
+ Roll: normalizeRollCode(r.Roll),
  Date: r.Date,
- Timestamp_ID: r.Timestamp_ID || ''
+ Timestamp_ID: strTrim(r.Timestamp_ID)
  };
  });
- postToAppsScript({
+ sendActionOrQueue({
  action: 'updateLogStatus',
  dept: state.dept,
  updateVal: updateVal,
  items: items
- }).catch(function(err) {
- showError(
- 'Kemaskini Status Excel Gagal di Sheet',
- 'Status Update dikemas kini di telefon, tetapi gagal dihantar ke Google Sheet.',
- err && err.message ? err.message : String(err),
- function() { syncUpdateFlagToSheet(targetRows, updateVal); }
- );
- });
+ }, 'Status Excel disimpan local (Pending Sync ke Sheet)');
 }
 
 function copyForExcel() {
@@ -2386,7 +2438,8 @@ function copyForExcel() {
  r.Update = 1;
  setRowExcelCopied(state.dept, r, true);
  });
- saveLocal();
+ saveLocalNow();
+ updateLotHeaderDisplay();
  renderRecords();
  if (state.dept === 'Woven') renderWovenGrid();
  else renderNonWovenChips();
@@ -2421,59 +2474,66 @@ function fallbackCopyText(text, onDone) {
  }
 }
 
-async function deleteRecord(lot, roll, dateStr, timestampId) {
+async function deleteRecord(rec) {
+ if (!rec) return;
+ const lot = strTrim(rec.Lot_No);
+ const roll = normalizeRollCode(rec.Roll);
+ const dateStr = strTrim(rec.Date);
+ const tsId = strTrim(rec.Timestamp_ID);
+ const wasPendingLocalOnly = Boolean(rec._pending);
+
  if (!confirm('Padam Roll ' + roll + ' (' + lot + ')?')) return;
- const key = state.dept === 'Woven' ? 'logWoven' : 'logNonWoven';
- const cleanTs = strTrim(timestampId);
+
+ const deptNow = state.dept;
+ const key = deptNow === 'Woven' ? 'logWoven' : 'logNonWoven';
+ let removedOne = false;
+
  state[key] = state[key].filter(function(r) {
- const match = cleanTs
- ? (strTrim(r.Timestamp_ID) === cleanTs)
- : (String(r.Lot_No) === lot && String(r.Roll) === roll && String(r.Date) === dateStr);
- if (match) setRowExcelCopied(state.dept, r, false);
- return !match;
+ if (removedOne) return true;
+ const match = (tsId && strTrim(r.Timestamp_ID))
+ ? (strTrim(r.Timestamp_ID) === tsId)
+ : (strTrim(r.Lot_No).toUpperCase() === lot.toUpperCase() && normalizeRollCode(r.Roll) === roll && strTrim(r.Date) === dateStr);
+ if (match) {
+ removedOne = true;
+ setRowExcelCopied(deptNow, r, false);
+ return false;
+ }
+ return true;
  });
- saveLocal();
+
+ saveLocalNow();
  updateLotHeaderDisplay();
  renderRecords();
  if (state.dept === 'Woven') renderWovenGrid();
  else renderNonWovenChips();
 
- if (state.scriptUrl) {
- try {
- await postToAppsScript({
+ // Jika baris hanya pending local (belum pernah masuk Sheet), tidak perlu hantar deleteLogRow
+ if (!wasPendingLocalOnly && state.scriptUrl) {
+ await sendActionOrQueue({
  action: 'deleteLogRow',
- dept: state.dept,
+ dept: deptNow,
  Lot_No: lot,
  Roll: roll,
  Date: dateStr,
- Timestamp_ID: cleanTs
- });
- } catch (e) {
- showError(
- 'Padam Rekod di Sheet Gagal',
- 'Rekod telah dibuang di telefon, tetapi gagal dipadam di Google Sheet.',
- e && e.message ? e.message : String(e),
- null
- );
- }
+ Timestamp_ID: tsId
+ }, 'Roll dipadam di telefon (Pending Sync padam di Sheet)');
  }
 }
 
-function buildLotArchiveMeta(dept, cleanLot) {
+function buildArchiveMeta(dept, cleanLot) {
  const isWoven = dept === 'Woven';
  const masterKey = isWoven ? 'masterWoven' : 'masterNonWoven';
  const logKey = isWoven ? 'logWoven' : 'logNonWoven';
  const archiveTabName = isWoven ? 'Archive_Woven' : 'Archive_Non-Woven';
 
  const matchedMaster = state[masterKey].find(function(m) {
- return strTrim(m.Lot_No).toUpperCase().replace(/-AL$/i, '') === cleanLot;
+ return cleanLotKey(m.Lot_No) === cleanLot;
  }) || {};
  const matchedLogs = state[logKey].filter(function(r) {
- return strTrim(r.Lot_No).toUpperCase().replace(/-AL$/i, '') === cleanLot;
+ return cleanLotKey(r.Lot_No) === cleanLot;
  });
- const movedRolls = matchedLogs.length;
- const movedMtr = matchedLogs.reduce(function(acc, r) { return acc + (Number(r.MTR) || 0); }, 0);
  const sampleLog = matchedLogs[0] || {};
+ const movedMtr = matchedLogs.reduce(function(acc, r) { return acc + (Number(r.MTR) || 0); }, 0);
 
  return {
  dept: dept,
@@ -2484,7 +2544,7 @@ function buildLotArchiveMeta(dept, cleanLot) {
  width: strTrim(matchedMaster.Width || sampleLog.Width),
  mtr: matchedMaster.MTR || sampleLog.MTR || '',
  location: strTrim(matchedMaster.Location || sampleLog.Location),
- movedRolls: movedRolls,
+ movedRolls: matchedLogs.length,
  movedMtr: movedMtr,
  archiveTab: archiveTabName,
  dateStr: getTodayStr(0)
@@ -2492,51 +2552,58 @@ function buildLotArchiveMeta(dept, cleanLot) {
 }
 
 async function archiveSelectedLot() {
- const lot = strTrim(document.getElementById('archiveLotSelect').value).toUpperCase().replace(/-AL$/i, '');
+ const rawLot = document.getElementById('archiveLotSelect').value;
+ const lot = cleanLotKey(rawLot);
  if (!lot) return showToast('Sila pilih Lot untuk diarkibkan');
  if (!confirm('Pindahkan semua rekod Lot ' + lot + ' ke tab Archive_' + state.dept + '?')) return;
 
- const metaInfo = buildLotArchiveMeta(state.dept, lot);
- const isWovenArc = state.dept === 'Woven';
+ const deptNow = state.dept;
+ const isWovenArc = deptNow === 'Woven';
  const key = isWovenArc ? 'logWoven' : 'logNonWoven';
  const customKeyArc = isWovenArc ? 'customLotsWoven' : 'customLotsNonWoven';
+ const metaInfo = buildArchiveMeta(deptNow, lot);
+
  state[key] = state[key].filter(function(r) {
- const isTarget = strTrim(r.Lot_No).toUpperCase().replace(/-AL$/i, '') === lot;
- if (isTarget) setRowExcelCopied(state.dept, r, false);
+ const isTarget = cleanLotKey(r.Lot_No) === lot;
+ if (isTarget) setRowExcelCopied(deptNow, r, false);
  return !isTarget;
  });
  state[customKeyArc] = state[customKeyArc].filter(function(c) {
- return strTrim(c.Lot_No).toUpperCase().replace(/-AL$/i, '') !== lot;
+ return cleanLotKey(c.Lot_No) !== lot;
  });
- const curActArc = isWovenArc ? state.activeLotWoven : state.activeLotNonWoven;
- if (strTrim(curActArc.Lot_No).toUpperCase().replace(/-AL$/i, '') === lot) {
- if (isWovenArc) state.activeLotWoven = emptyLotForm(100);
- else state.activeLotNonWoven = emptyLotForm(100);
+ if (state.draftsByLot) {
+ delete state.draftsByLot[deptNow + '|' + lot];
  }
- saveLocal();
+
+ const curActArc = isWovenArc ? state.activeLotWoven : state.activeLotNonWoven;
+ if (cleanLotKey(curActArc.Lot_No) === lot) {
+ if (isWovenArc) {
+ state.activeLotWoven = emptyLotForm(100);
+ state.selectedWovenRolls = [];
+ } else {
+ state.activeLotNonWoven = emptyLotForm(100);
+ state.selectedNonWovenRolls = [];
+ }
+ }
+
+ saveLocalNow();
  updateLotHeaderDisplay();
  renderRecords();
  if (state.dept === 'Woven') renderWovenGrid();
  else renderNonWovenChips();
- showToast('Lot ' + lot + ' diarkibkan');
+ showToast('Lot ' + lot + ' sedang diarkibkan...');
 
  if (state.scriptUrl) {
- try {
- await postToAppsScript({
+ const metaPayload = {};
+ metaPayload[lot] = metaInfo;
+ const res = await sendActionOrQueue({
  action: 'archiveLot',
- dept: state.dept,
+ dept: deptNow,
  lots: [lot],
- metaByLot: { [lot]: metaInfo },
+ metaByLot: metaPayload,
  archivedDate: getTodayStr(0)
- });
- } catch (e) {
- showError(
- 'Arkib di Sheet Gagal',
- 'Lot telah diarkibkan di telefon, tetapi gagal dihantar ke Google Sheet.',
- e && e.message ? e.message : String(e),
- function() { archiveSelectedLot(); }
- );
- }
+ }, 'Arkib Lot ' + lot + ' disimpan local (Pending Sync ke Sheet)');
+ if (res.ok) showToast('Lot ' + lot + ' berjaya diarkibkan di Sheet');
  }
 }
 
@@ -2548,24 +2615,24 @@ function printA4Verification() {
  totalMtr += Number(r.MTR) || 0;
  return '<tr>' +
  '<td style="border:1px solid #000;padding:4px;text-align:center;">' + (i + 1) + '</td>' +
- '<td style="border:1px solid #000;padding:4px;text-align:center;">' + (r.Date || '') + '</td>' +
- '<td style="border:1px solid #000;padding:4px;">' + (r.Location || '') + '</td>' +
- '<td style="border:1px solid #000;padding:4px;">' + (r.Article || '') + '</td>' +
- '<td style="border:1px solid #000;padding:4px;">' + (r.Item_Master || '') + '</td>' +
- '<td style="border:1px solid #000;padding:4px;">' + (r.Item_Description || '') + '</td>' +
- '<td style="border:1px solid #000;padding:4px;font-weight:bold;">' + (r.Lot_No || '') + '</td>' +
- '<td style="border:1px solid #000;padding:4px;text-align:center;font-weight:bold;">' + (r.Roll || '') + '</td>' +
- '<td style="border:1px solid #000;padding:4px;text-align:center;">' + (r.Width || '') + '</td>' +
- '<td style="border:1px solid #000;padding:4px;text-align:right;">' + (r.MTR || '') + '</td>' +
+ '<td style="border:1px solid #000;padding:4px;text-align:center;">' + escapeHtml(r.Date) + '</td>' +
+ '<td style="border:1px solid #000;padding:4px;">' + escapeHtml(r.Location) + '</td>' +
+ '<td style="border:1px solid #000;padding:4px;">' + escapeHtml(r.Article) + '</td>' +
+ '<td style="border:1px solid #000;padding:4px;">' + escapeHtml(r.Item_Master) + '</td>' +
+ '<td style="border:1px solid #000;padding:4px;">' + escapeHtml(r.Item_Description) + '</td>' +
+ '<td style="border:1px solid #000;padding:4px;font-weight:bold;">' + escapeHtml(r.Lot_No) + '</td>' +
+ '<td style="border:1px solid #000;padding:4px;text-align:center;font-weight:bold;">' + escapeHtml(r.Roll) + '</td>' +
+ '<td style="border:1px solid #000;padding:4px;text-align:center;">' + escapeHtml(r.Width) + '</td>' +
+ '<td style="border:1px solid #000;padding:4px;text-align:right;">' + escapeHtml(r.MTR) + '</td>' +
  '</tr>';
  }).join('');
 
  document.getElementById('printArea').innerHTML =
  '<div style="display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #000;padding-bottom:6px;margin-bottom:10px;">' +
- '<div><h2 style="margin:0;font-size:16px;">BORANG PENGESAHAN CHECKING STOK (' + state.dept.toUpperCase() + ')</h2>' +
+ '<div><h2 style="margin:0;font-size:16px;">BORANG PENGESAHAN CHECKING STOK (' + escapeHtml(state.dept.toUpperCase()) + ')</h2>' +
  '<div style="font-size:11px;">Logistics Department • Solmax Geosynthetics Asia</div></div>' +
- '<div style="text-align:right;font-size:11px;"><div><b>Tarikh Cetak:</b> ' + getTodayStr(0) + '</div>' +
- '<div><b>Jumlah:</b> ' + rows.length + ' Rolls | ' + totalMtr.toLocaleString() + ' m</div></div></div>' +
+ '<div style="text-align:right;font-size:11px;"><div><b>Tarikh Cetak:</b> ' + escapeHtml(getTodayStr(0)) + '</div>' +
+ '<div><b>Jumlah:</b> ' + rows.length + ' Rolls | ' + escapeHtml(totalMtr.toLocaleString()) + ' m</div></div></div>' +
  '<table style="width:100%;border-collapse:collapse;font-size:10px;"><thead><tr style="background:#eee;">' +
  '<th style="border:1px solid #000;padding:4px;">No</th><th style="border:1px solid #000;padding:4px;">STOCK IN</th>' +
  '<th style="border:1px solid #000;padding:4px;">Location</th><th style="border:1px solid #000;padding:4px;">ARTICLE</th>' +
@@ -2579,24 +2646,33 @@ function printA4Verification() {
  window.print();
 }
 
-function addMasterItem() {
+async function addMasterItem() {
  const item = {
  Article: strTrim(document.getElementById('mArticle').value).toUpperCase(),
  Item_Master: strTrim(document.getElementById('mItemMaster').value).toUpperCase(),
  Item_Description: strTrim(document.getElementById('mItemDesc').value),
- Lot_No: strTrim(document.getElementById('mLotNo').value).toUpperCase(),
+ Lot_No: cleanLotKey(document.getElementById('mLotNo').value),
  Width: strTrim(document.getElementById('mWidth').value),
  MTR: Number(document.getElementById('mMtr').value) || 100,
  Location: strTrim(document.getElementById('mLocation').value).toUpperCase()
  };
  if (!item.Lot_No && !item.Item_Master && !item.Article) return showToast('Isi sekurang-kurangnya Lot No, Item Master atau Article');
- const isWoven = state.dept === 'Woven';
+ const deptNow = state.dept;
+ const isWoven = deptNow === 'Woven';
  const key = isWoven ? 'masterWoven' : 'masterNonWoven';
  const customKey = isWoven ? 'customLotsWoven' : 'customLotsNonWoven';
 
- state[key].push(item);
+ // Elak duplikasi di local jika Lot sama sudah wujud
+ const existingIdx = state[key].findIndex(function(m) {
+ if (item.Lot_No && cleanLotKey(m.Lot_No) === item.Lot_No) return true;
+ if (!item.Lot_No && !cleanLotKey(m.Lot_No) && strTrim(m.Item_Master).toUpperCase() === item.Item_Master && strTrim(m.Article).toUpperCase() === item.Article) return true;
+ return false;
+ });
+ if (existingIdx >= 0) state[key][existingIdx] = item;
+ else state[key].push(item);
+
  if (item.Lot_No) {
- const cIdx = state[customKey].findIndex(function(x) { return strTrim(x.Lot_No).toUpperCase() === item.Lot_No; });
+ const cIdx = state[customKey].findIndex(function(x) { return cleanLotKey(x.Lot_No) === item.Lot_No; });
  if (cIdx >= 0) state[customKey][cIdx] = Object.assign({}, item);
  else state[customKey].push(Object.assign({}, item));
  }
@@ -2615,44 +2691,65 @@ function addMasterItem() {
  renderMasterTable();
 
  if (state.scriptUrl) {
- showToast('Masuk ke Master & Sheet • Pautan 1. Checking aktif');
- syncMasterToSheet(true);
+ showToast('Menyimpan item ke Master_' + deptNow + '...');
+ const res = await sendActionOrQueue({
+ action: 'upsertMasterItem',
+ dept: deptNow,
+ item: item
+ }, 'Disimpan di Master local (Pending Sync ke Sheet)');
+ if (res.ok) {
+ document.getElementById('syncStatusText').textContent = 'Master Synced • ' + new Date().toLocaleTimeString();
+ showToast('Master_' + deptNow + ' berjaya dikemas kini di Sheet');
+ }
  } else {
  showToast('Masuk ke Master (Local) • Pautan 1. Checking aktif');
  }
 }
 
-function deleteMasterItem(idx) {
- const key = state.dept === 'Woven' ? 'masterWoven' : 'masterNonWoven';
+async function deleteMasterItem(idx) {
+ const deptNow = state.dept;
+ const key = deptNow === 'Woven' ? 'masterWoven' : 'masterNonWoven';
+ const target = state[key][idx];
+ if (!target) return;
+ if (!confirm('Padam preset Master ' + (target.Article || target.Item_Master) + '?')) return;
+
  state[key].splice(idx, 1);
- saveLocal();
+ saveLocalNow();
  updateLotHeaderDisplay();
  renderMasterTable();
+
  if (state.scriptUrl) {
- syncMasterToSheet(true);
+ await sendActionOrQueue({
+ action: 'deleteMasterItem',
+ dept: deptNow,
+ Lot_No: target.Lot_No || '',
+ Item_Master: target.Item_Master || '',
+ Article: target.Article || ''
+ }, 'Padam Master disimpan local (Pending Sync)');
  }
 }
 
 async function deleteLotAndLogsEverywhere(dept, lotNo) {
- const cleanLot = strTrim(lotNo).toUpperCase().replace(/-AL$/i, '');
+ const cleanLot = cleanLotKey(lotNo);
  if (!cleanLot) return;
  const archiveTabName = dept === 'Woven' ? 'Archive_Woven' : 'Archive_Non-Woven';
  if (!confirm('Pindahkan semua rekod Lot ' + cleanLot + ' ke tab ' + archiveTabName + ' dan buang daripada Master & Checking?')) return;
 
- const metaInfo = buildLotArchiveMeta(dept, cleanLot);
  const isWoven = dept === 'Woven';
  const masterKey = isWoven ? 'masterWoven' : 'masterNonWoven';
  const customKey = isWoven ? 'customLotsWoven' : 'customLotsNonWoven';
  const logKey = isWoven ? 'logWoven' : 'logNonWoven';
 
+ const metaInfo = buildArchiveMeta(dept, cleanLot);
+
  state[masterKey] = state[masterKey].filter(function(m) {
- return strTrim(m.Lot_No).toUpperCase().replace(/-AL$/i, '') !== cleanLot;
+ return cleanLotKey(m.Lot_No) !== cleanLot;
  });
  state[customKey] = state[customKey].filter(function(c) {
- return strTrim(c.Lot_No).toUpperCase().replace(/-AL$/i, '') !== cleanLot;
+ return cleanLotKey(c.Lot_No) !== cleanLot;
  });
  state[logKey] = state[logKey].filter(function(r) {
- const match = strTrim(r.Lot_No).toUpperCase().replace(/-AL$/i, '') === cleanLot;
+ const match = cleanLotKey(r.Lot_No) === cleanLot;
  if (match) setRowExcelCopied(dept, r, false);
  return !match;
  });
@@ -2662,40 +2759,45 @@ async function deleteLotAndLogsEverywhere(dept, lotNo) {
  }
 
  const activeObj = isWoven ? state.activeLotWoven : state.activeLotNonWoven;
- if (strTrim(activeObj.Lot_No).toUpperCase().replace(/-AL$/i, '') === cleanLot) {
- if (isWoven) state.activeLotWoven = emptyLotForm(100);
- else state.activeLotNonWoven = emptyLotForm(100);
+ if (cleanLotKey(activeObj.Lot_No) === cleanLot) {
+ if (isWoven) {
+ state.activeLotWoven = emptyLotForm(100);
+ state.selectedWovenRolls = [];
+ } else {
+ state.activeLotNonWoven = emptyLotForm(100);
+ state.selectedNonWovenRolls = [];
+ }
  }
 
- saveLocal();
+ saveLocalNow();
  setDept(state.dept);
  showToast('Lot ' + cleanLot + ' dipindahkan ke ' + archiveTabName);
 
  if (state.scriptUrl) {
- try {
- await postToAppsScript({
+ const metaPayload = {};
+ metaPayload[cleanLot] = metaInfo;
+ await sendActionOrQueue({
  action: 'archiveLot',
  dept: dept,
  lots: [cleanLot],
- metaByLot: { [cleanLot]: metaInfo },
+ metaByLot: metaPayload,
  archivedDate: getTodayStr(0)
- });
- await postToAppsScript({ action: 'saveMaster', dept: dept, items: state[masterKey] });
- } catch (e) {
- showError(
- 'Arkib Lot di Sheet Gagal',
- 'Lot telah dipindahkan di telefon, tetapi gagal disegerakkan ke Google Sheet.',
- e && e.message ? e.message : String(e),
- null
- );
- }
+ }, 'Arkib Lot ' + cleanLot + ' dimasukkan ke giliran Pending Sync');
+
+ await sendActionOrQueue({
+ action: 'deleteMasterItem',
+ dept: dept,
+ Lot_No: cleanLot,
+ Item_Master: metaInfo.itemMaster,
+ Article: metaInfo.article
+ }, 'Padam Master Lot ' + cleanLot + ' dimasukkan ke giliran Pending Sync');
  }
 }
 
 function renderMasterTable() {
  const list = state.dept === 'Woven' ? state.masterWoven : state.masterNonWoven;
  const tbody = document.getElementById('masterTbody');
- tbody.innerHTML = '';
+ const frag = document.createDocumentFragment();
  list.forEach(function(it, idx) {
  const tr = document.createElement('tr');
  tr.appendChild(makeCell(it.Article, false));
@@ -2717,39 +2819,33 @@ function renderMasterTable() {
  })(it, idx);
  tdDel.appendChild(btn);
  tr.appendChild(tdDel);
- tbody.appendChild(tr);
+ frag.appendChild(tr);
  });
-}
-
-async function syncMasterToSheet(isAuto) {
- if (!state.scriptUrl) return showToast('Sila tetapkan URL Apps Script dahulu');
- const items = state.dept === 'Woven' ? state.masterWoven : state.masterNonWoven;
- try {
- showError('');
- if (!isAuto) document.getElementById('syncStatusText').textContent = 'Menyimpan Master ke Sheet...';
- const resp = await postToAppsScript({ action: 'saveMaster', dept: state.dept, items: items });
- if (resp && resp.status === 'success') {
- document.getElementById('syncStatusText').textContent = 'Master Synced • ' + new Date().toLocaleTimeString();
- showToast((isAuto ? 'Auto-simpan: ' : '') + 'Master_' + state.dept + ' masuk ke Sheet');
- } else {
- throw new Error((resp && resp.message) || 'Ralat simpan Master');
- }
- } catch (e) {
- showError(
- 'Gagal Simpan Master ke Sheet',
- 'Senarai Master disimpan di telefon. Semak sambungan atau tekan Cuba Lagi.',
- e && e.message ? e.message : String(e),
- function() { syncMasterToSheet(isAuto); }
- );
- showToast('Gagal simpan Master ke Sheet');
- }
+ tbody.innerHTML = '';
+ tbody.appendChild(frag);
 }
 
 function saveScriptUrl() {
  state.scriptUrl = strTrim(document.getElementById('scriptUrlInput').value) || DEFAULT_EXEC_URL;
- saveLocal();
+ saveLocalNow();
  showToast('URL Apps Script disimpan');
  syncTwoWay();
+}
+
+async function flushPendingActionsQueue() {
+ if (!Array.isArray(state.pendingActions) || state.pendingActions.length === 0) return true;
+ while (state.pendingActions.length > 0) {
+ const nextJob = state.pendingActions[0];
+ const resp = await postToAppsScript(nextJob.payload);
+ if (resp && resp.status === 'success') {
+ state.pendingActions.shift();
+ saveLocalNow();
+ updateSyncQueueIndicator();
+ } else {
+ throw new Error((resp && resp.message) || ('Gagal proses giliran ' + nextJob.payload.action));
+ }
+ }
+ return true;
 }
 
 async function syncTwoWay() {
@@ -2761,38 +2857,63 @@ async function syncTwoWay() {
  showError('');
  document.getElementById('syncStatusText').textContent = 'Menyegerakkan data...';
 
+ // 1. Hantar rekod checking baharu yang masih _pending
  const pendingWoven = state.logWoven.filter(function(r) { return r._pending; });
  if (pendingWoven.length > 0) {
  const r1 = await postToAppsScript({ action: 'appendLogs', dept: 'Woven', rows: pendingWoven });
  if (r1 && r1.status === 'success') {
- clearPendingByIds('logWoven', pendingWoven, r1.syncedIds);
+ const okSetW = new Set(Array.isArray(r1.syncedIds) ? r1.syncedIds : pendingWoven.map(function(x) { return x.Timestamp_ID; }));
+ state.logWoven.forEach(function(r) {
+ if (r.Timestamp_ID && okSetW.has(r.Timestamp_ID)) delete r._pending;
+ });
+ saveLocalNow();
+ } else {
+ throw new Error((r1 && r1.message) || 'Gagal sync pending Woven');
  }
  }
+
  const pendingNW = state.logNonWoven.filter(function(r) { return r._pending; });
  if (pendingNW.length > 0) {
  const r2 = await postToAppsScript({ action: 'appendLogs', dept: 'Non-Woven', rows: pendingNW });
  if (r2 && r2.status === 'success') {
- clearPendingByIds('logNonWoven', pendingNW, r2.syncedIds);
+ const okSetNW = new Set(Array.isArray(r2.syncedIds) ? r2.syncedIds : pendingNW.map(function(x) { return x.Timestamp_ID; }));
+ state.logNonWoven.forEach(function(r) {
+ if (r.Timestamp_ID && okSetNW.has(r.Timestamp_ID)) delete r._pending;
+ });
+ saveLocalNow();
+ } else {
+ throw new Error((r2 && r2.message) || 'Gagal sync pending Non-Woven');
  }
  }
 
- const sep = state.scriptUrl.includes('?') ? '&' : '?';
- const res = await fetchWithTimeout(state.scriptUrl + sep + '_ts=' + Date.now(), { redirect: 'follow' }, 15000);
- if (!res.ok) {
- throw new Error('HTTP ' + res.status + ' (' + (res.statusText || 'Ralat Pelayan') + ')');
+ // 2. Proses giliran aksi offline (padam, arkib, update Excel, edit Master) sebelum tarik data
+ if (Array.isArray(state.pendingActions) && state.pendingActions.length > 0) {
+ document.getElementById('syncStatusText').textContent = 'Menghantar ' + state.pendingActions.length + ' giliran offline...';
+ await flushPendingActionsQueue();
  }
+
+ // 3. Tarik data terkini dari Google Sheet
+ const res = await fetchWithTimeout(state.scriptUrl, { redirect: 'follow' }, 25000);
  const text = await res.text();
- const data = parseAppsScriptJson(text, 'Sync GET');
+ let data;
+ try {
+ data = JSON.parse(text);
+ } catch (parseErr) {
+ throw new Error('URL Apps Script tidak memulangkan JSON (Semak Deploy: Anyone).');
+ }
 
- if (data.status === 'success' || data.ok === true) {
+ if (data.status === 'success') {
  const stillPendingW = state.logWoven.filter(function(r) { return r._pending; });
  const stillPendingNW = state.logNonWoven.filter(function(r) { return r._pending; });
 
  if (Array.isArray(data.logWoven)) {
- state.logWoven = data.logWoven.map(normalizeLogRow).concat(stillPendingW);
+ state.logWoven = data.logWoven.concat(stillPendingW);
  }
  if (Array.isArray(data.logNonWoven)) {
- state.logNonWoven = data.logNonWoven.map(normalizeLogRow).concat(stillPendingNW);
+ const normalizedNW = data.logNonWoven.map(function(item) {
+ return Object.assign({}, item, { Roll: normalizeRollCode(item.Roll) });
+ });
+ state.logNonWoven = normalizedNW.concat(stillPendingNW);
  }
 
  if (Array.isArray(data.masterWoven)) {
@@ -2802,7 +2923,10 @@ async function syncTwoWay() {
  state.masterNonWoven = data.masterNonWoven;
  }
 
- saveLocal();
+ // Bersihkan cache excelCopiedKeys lama untuk jimat ruang localStorage
+ pruneStaleExcelCopiedKeys();
+ saveLocalNow();
+
  try {
  setDept(state.dept);
  } catch (uiErr) {
@@ -2813,76 +2937,63 @@ async function syncTwoWay() {
  renderMasterTable();
  }
  document.getElementById('syncStatusText').textContent = 'Synced • ' + new Date().toLocaleTimeString();
- showToast('Sync berjaya! (Draf dipelihara)');
+ showToast('Sync berjaya! (Draf & giliran selamat)');
  } else {
- throw new Error(data.message || data.error || 'Ralat tidak diketahui dari Google Sheet');
+ throw new Error(data.message || 'Ralat tidak diketahui dari Google Sheet');
  }
  } catch (e) {
- const detailMsg = e && e.message ? e.message : String(e);
- const isPermissionOrHtml = detailMsg.includes('bukan JSON sah');
  document.getElementById('syncStatusText').textContent = 'Ralat Sync (Data Local Selamat)';
- showError(
- isPermissionOrHtml ? 'Ralat Akses / Deployment Apps Script' : 'Gagal Menyegerak dengan Google Sheets',
- isPermissionOrHtml
- ? 'Pelayan tidak memulangkan JSON. Semak akses Web App ("Anyone") dan URL /exec, manakala data local & draf kekal selamat.'
- : 'Penyegerakan tidak berjaya. Data local & draf anda tidak dipadam — sila tekan Cuba Lagi.',
- detailMsg,
- function() { syncTwoWay(); }
- );
+ showError('Ralat Sync: ' + e.message);
  showToast('Sync gagal — data local & draf selamat');
  } finally {
  isSyncing = false;
+ updateSyncQueueIndicator();
  }
 }
 
 function exportBackupJson() {
- try {
  saveDraftState();
  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
  const url = URL.createObjectURL(blob);
  const a = document.createElement('a');
  a.href = url;
- a.download = 'N&NW_Checker_V2.8_Backup_' + getTodayStr(0).replace(/\//g, '-') + '.json';
+ a.download = 'N&NW_Checker_V2.8.1_Backup_' + getTodayStr(0).replace(/\//g, '-') + '.json';
  a.click();
- setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
- } catch (e) {
- showError('Gagal Muat Turun Backup', 'Fail backup tidak dapat dijana.', e && e.message ? e.message : String(e), null);
- }
+ setTimeout(function() { URL.revokeObjectURL(url); }, 2000);
 }
 
 function importBackupJson(ev) {
- const file = ev.target.files && ev.target.files[0];
+ const file = ev.target.files[0];
  if (!file) return;
  const reader = new FileReader();
  reader.onload = function(e) {
  try {
  const data = JSON.parse(e.target.result);
- if (!data || typeof data !== 'object') throw new Error('Struktur JSON kosong');
  state = Object.assign({}, state, data);
  if (!state.draftsByLot || typeof state.draftsByLot !== 'object') state.draftsByLot = {};
  if (!state.excelCopiedKeys || typeof state.excelCopiedKeys !== 'object') state.excelCopiedKeys = {};
- if (!state.activeLotWoven || typeof state.activeLotWoven !== 'object') state.activeLotWoven = emptyLotForm(100);
- if (!state.activeLotNonWoven || typeof state.activeLotNonWoven !== 'object') state.activeLotNonWoven = emptyLotForm(100);
+ if (!Array.isArray(state.pendingActions)) state.pendingActions = [];
+ if (!state.activeLotWoven) state.activeLotWoven = emptyLotForm(100);
+ if (!state.activeLotNonWoven) state.activeLotNonWoven = emptyLotForm(100);
  if (!Array.isArray(state.customLotsWoven)) state.customLotsWoven = [];
  if (!Array.isArray(state.customLotsNonWoven)) state.customLotsNonWoven = [];
- if (Array.isArray(state.logWoven)) state.logWoven = state.logWoven.map(normalizeLogRow);
- if (Array.isArray(state.logNonWoven)) state.logNonWoven = state.logNonWoven.map(normalizeLogRow);
+ if (typeof state.wovenMax !== 'number' || state.wovenMax < 5 || state.wovenMax > WOVEN_MAX_CAP) state.wovenMax = 30;
  saveLocalNow();
  setDept(state.dept);
+ updateSyncQueueIndicator();
  showToast('Backup .json berjaya dipulihkan');
  } catch (err) {
- showError(
- 'Gagal Restore Backup (.json)',
- 'Fail yang dipilih bukan backup N&NW Checker yang sah. Data sedia ada tidak ditindih.',
- err && err.message ? err.message : String(err),
- null
- );
  showToast('Fail .json tidak sah');
- } finally {
- ev.target.value = '';
  }
  };
  reader.readAsText(file);
+}
+
+// Daftar Service Worker secara senyap jika tersedia di hos PWA (HTTPS)
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+ window.addEventListener('load', function() {
+ navigator.serviceWorker.register('sw.js').catch(function() {});
+ });
 }
 
 loadLocal();
