@@ -12,7 +12,7 @@
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>N&NW Checker V2.8.2</title>
+<title>N&NW Checker V2.8.3</title>
 <style>
  :root {
  --primary: #1d4ed8;
@@ -327,7 +327,8 @@
  }
 
  /* ==========================================================
-    GAYA CETAKAN & PDF A4 PORTRAIT (15 KIRI & 15 KANAN)
+    GAYA CETAKAN & PDF A4 LANDSCAPE (20 KIRI & 20 KANAN = 40/MS)
+    Data setiap baris: Stock In, Article, Lot No, Roll No
     ========================================================== */
  #printArea { display: none; }
 
@@ -336,78 +337,88 @@
  color: #000;
  font-family: Arial, Helvetica, sans-serif;
  width: 100%;
- padding-bottom: 4mm;
+ padding-bottom: 1mm;
  }
  .a4-top-header {
  display: flex;
  justify-content: space-between;
  align-items: flex-end;
  border-bottom: 2px solid #000;
- padding-bottom: 4px;
- margin-bottom: 8px;
+ padding-bottom: 3px;
+ margin-bottom: 5px;
  }
  .a4-top-header h2 {
  margin: 0;
- font-size: 14px;
+ font-size: 13.5px;
  letter-spacing: 0.2px;
  }
  .a4-top-sub {
- font-size: 10px;
+ font-size: 9.5px;
  color: #333;
- margin-top: 2px;
+ margin-top: 1px;
  }
  .a4-top-right {
  text-align: right;
- font-size: 10px;
- line-height: 1.4;
+ font-size: 9.5px;
+ line-height: 1.35;
  }
  .a4-lot-meta {
  width: 100%;
  border-collapse: collapse;
- margin-bottom: 8px;
- font-size: 11px;
+ margin-bottom: 5px;
+ font-size: 10px;
  }
  .a4-lot-meta td {
  border: 1px solid #000;
- padding: 5px 7px;
+ padding: 3px 6px;
  white-space: normal;
  }
  .a4-lot-meta .meta-lbl {
  background: #f1f5f9;
  font-weight: 700;
- width: 15%;
- font-size: 10px;
+ width: 12%;
+ font-size: 9.5px;
  color: #111;
  }
  .a4-lot-meta .meta-val {
  font-weight: 700;
- width: 35%;
- font-size: 11px;
+ width: 38%;
+ font-size: 10.5px;
  }
  .a4-lot-meta .meta-val-lot {
- font-size: 13px;
+ font-size: 12px;
  font-weight: 900;
  letter-spacing: 0.3px;
  }
  .a4-split-grid {
  display: grid;
  grid-template-columns: 1fr 1fr;
- gap: 4mm;
+ gap: 5mm;
  align-items: start;
+ }
+ .a4-half-label {
+ font-size: 8.5px;
+ font-weight: 800;
+ color: #334155;
+ text-transform: uppercase;
+ letter-spacing: 0.3px;
+ margin-bottom: 2px;
+ display: flex;
+ justify-content: space-between;
  }
  .a4-half-table {
  width: 100%;
  border-collapse: collapse;
  table-layout: fixed;
- font-size: 10px;
+ font-size: 9px;
  }
  .a4-half-table th,
  .a4-half-table td {
  border: 1px solid #000;
- padding: 4px 3px;
+ padding: 2px 3px;
  text-align: center;
- height: 22px;
- line-height: 1.2;
+ height: 21.5px;
+ line-height: 1.15;
  overflow: hidden;
  text-overflow: ellipsis;
  white-space: nowrap;
@@ -416,17 +427,25 @@
  background: #e2e8f0;
  color: #000;
  font-weight: 800;
- font-size: 9.5px;
- height: 24px;
+ font-size: 8.5px;
+ height: 22px;
  }
  .a4-half-table td.col-no {
  background: #f8fafc;
  font-weight: 700;
  color: #333;
+ font-size: 8.5px;
+ }
+ .a4-half-table td.col-article {
+ font-weight: 700;
+ font-size: 8.5px;
+ }
+ .a4-half-table td.col-lot {
+ font-size: 8.8px;
  }
  .a4-half-table td.col-roll {
  font-weight: 800;
- font-size: 10.5px;
+ font-size: 9.5px;
  }
  .a4-half-table tr.row-al td {
  background: #f3e8ff;
@@ -435,20 +454,20 @@
  .a4-sign-footer {
  display: grid;
  grid-template-columns: 1fr 1fr;
- gap: 28mm;
- margin-top: 12mm;
- font-size: 10.5px;
+ gap: 45mm;
+ margin-top: 7mm;
+ font-size: 9.5px;
  }
  .a4-sign-line {
  border-bottom: 1px solid #000;
- height: 28px;
- margin-bottom: 3px;
+ height: 22px;
+ margin-bottom: 2px;
  }
 
  @media print {
  @page {
- size: A4 portrait;
- margin: 10mm;
+ size: A4 landscape;
+ margin: 8mm 10mm;
  }
  html, body {
  margin: 0 !important;
@@ -488,7 +507,7 @@
 
 <div class="topbar">
  <div>
- <h1>N&amp;NW Checker <span style="font-size:11px;opacity:0.85;">V2.8.2</span></h1>
+ <h1>N&amp;NW Checker <span style="font-size:11px;opacity:0.85;">V2.8.3</span></h1>
  <small id="syncStatusText">Sedia • Auto-Save Local + Sheet (A:L)</small>
  </div>
  <div style="display:flex;gap:6px;">
@@ -818,20 +837,28 @@
  </div>
 </div>
 
-<!-- MODAL CETAK / SAVE AS PDF SEMUA LOT (A4 PORTRAIT 15 KIRI & 15 KANAN) -->
+<!-- MODAL CETAK / SAVE AS PDF SEMUA LOT (A4 LANDSCAPE 20 KIRI & 20 KANAN) -->
 <div id="allLotsPrintModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeAllLotsPrintModal()">
  <div class="modal-box">
  <div class="modal-head">
- <h3>🖨️ Cetak / Save as PDF (A4 Portrait)</h3>
+ <h3>🖨️ Cetak / Save as PDF (A4 Landscape)</h3>
  <button type="button" class="btn-icon" onclick="closeAllLotsPrintModal()">✕</button>
  </div>
 
  <div style="margin-bottom:8px;">
- <label>Skop Lot untuk Dicetak (15 Kiri &amp; 15 Kanan / Muka Surat)</label>
+ <label>Skop Lot untuk Dicetak (20 Kiri &amp; 20 Kanan / Muka Surat)</label>
  <select id="printScopeSelect" onchange="refreshAllLotsPrintPreview()">
  <option value="CURRENT_DEPT">Semua Lot — Jabatan Semasa</option>
  <option value="BOTH_DEPTS">Semua Lot — Woven &amp; Non-Woven</option>
  <option value="SINGLE_LOT">Satu Lot Tertentu Sahaja</option>
+ </select>
+ </div>
+
+ <div style="margin-bottom:8px;">
+ <label>Mod Susun Atur Muka Surat</label>
+ <select id="printLayoutModeSelect" onchange="refreshAllLotsPrintPreview()">
+ <option value="PER_LOT">1 Lot per Muka Surat (20 Kiri + 20 Kanan)</option>
+ <option value="CONTINUOUS">Gabung Semua Lot Terus (40 Data / Muka Surat)</option>
  </select>
  </div>
 
@@ -840,7 +867,7 @@
  <select id="printSingleLotSelect" onchange="refreshAllLotsPrintPreview()"></select>
  </div>
 
- <label class="chk-inline">
+ <label class="chk-inline" id="printEmptyMasterWrap">
  <input type="checkbox" id="printIncludeEmptyMaster" onchange="refreshAllLotsPrintPreview()">
  <span>Sertakan Lot Master tanpa roll (borang kosong)</span>
  </label>
@@ -849,10 +876,10 @@
  <div id="printPreviewList" class="print-preview-list"></div>
 
  <div style="font-size:11px;color:var(--muted);margin-bottom:10px;line-height:1.4;">
- *Pilih <b>Save as PDF</b> atau pencetak pada tetingkap cetak peranti anda. Susun atur ditetapkan kepada <b>A4 Portrait</b> (15 Kiri + 15 Kanan = 30 Roll/muka surat) dengan data <b>Stock In, Article, Item Master, Lot No &amp; Roll No</b>.
+ *Pilih <b>Save as PDF</b> atau pencetak dengan orientasi <b>Landscape</b> pada tetingkap cetak peranti anda. Susun atur dibahagi 2 paparan <b>A4 Landscape</b> (20 Kiri + 20 Kanan = 40 data/muka surat) dengan lajur <b>Stock In, Article, Lot No &amp; Roll No</b>.
  </div>
 
- <button id="btnExecPrintAllLots" type="button" class="btn btn-primary" style="margin-bottom:8px;" onclick="executeAllLotsPrint()">🖨️ Print / Save as PDF Semua Lot</button>
+ <button id="btnExecPrintAllLots" type="button" class="btn btn-primary" style="margin-bottom:8px;" onclick="executeAllLotsPrint()">🖨️ Print / Save as PDF (A4 Landscape)</button>
  <button type="button" class="btn btn-secondary" style="width:100%;" onclick="closeAllLotsPrintModal(); printA4Verification();">Cetak Jadual Tapisan Tab 2 (B:J Penuh)</button>
  </div>
 </div>
@@ -2808,9 +2835,12 @@ async function archiveSelectedLot() {
 }
 
 // =========================================================================
-// CETAK / SAVE AS PDF SEMUA LOT (A4 PORTRAIT • 15 KIRI & 15 KANAN)
-// Data: Stock In, Article, Item Master, Lot No, Roll No
+// CETAK / SAVE AS PDF SEMUA LOT (A4 LANDSCAPE • 20 KIRI & 20 KANAN = 40/MS)
+// Data setiap baris: Stock In, Article, Lot No, Roll No
 // =========================================================================
+
+const PRINT_ROWS_PER_HALF = 20;
+const PRINT_ROWS_PER_PAGE = PRINT_ROWS_PER_HALF * 2;
 
 function collectPrintableLots(scope, includeEmptyMaster, singleLotKey) {
  const depts = (scope === 'BOTH_DEPTS' || scope === 'SINGLE_LOT') ? ['Woven', 'Non-Woven'] : [state.dept];
@@ -2859,6 +2889,7 @@ function collectPrintableLots(scope, includeEmptyMaster, singleLotKey) {
  if (!g.Article && r.Article) g.Article = strTrim(r.Article);
  if (!g.Item_Master && r.Item_Master) g.Item_Master = strTrim(r.Item_Master);
  g.rolls.push({
+ dept: dept,
  Date: strTrim(r.Date),
  Article: strTrim(r.Article) || g.Article,
  Item_Master: strTrim(r.Item_Master) || g.Item_Master,
@@ -2894,13 +2925,18 @@ function collectPrintableLots(scope, includeEmptyMaster, singleLotKey) {
  return String(a.Roll).localeCompare(String(b.Roll), undefined, { numeric: true });
  });
 
- // Kumpul senarai tarikh Stock In unik untuk ringkasan header Lot
+ // Pastikan setiap baris mewarisi Article lot jika log asal kosong
+ g.rolls.forEach(function(item) {
+ if (!item.Article && g.Article) item.Article = g.Article;
+ if (!item.Item_Master && g.Item_Master) item.Item_Master = g.Item_Master;
+ });
+
  const dateSet = new Set();
  g.rolls.forEach(function(item) {
  if (item.Date) dateSet.add(item.Date);
  });
  g.stockInSummary = dateSet.size > 0 ? Array.from(dateSet).join(', ') : '-';
- g.pageCount = Math.max(1, Math.ceil(g.rolls.length / 30));
+ g.pageCount = Math.max(1, Math.ceil(g.rolls.length / PRINT_ROWS_PER_PAGE));
 
  if (scope === 'SINGLE_LOT') {
  if (g.key === singleLotKey) groups.push(g);
@@ -2914,7 +2950,8 @@ function collectPrintableLots(scope, includeEmptyMaster, singleLotKey) {
 }
 
 function populateSingleLotPrintSelect() {
- const includeEmpty = document.getElementById('printIncludeEmptyMaster').checked;
+ const layoutMode = document.getElementById('printLayoutModeSelect').value;
+ const includeEmpty = (layoutMode !== 'CONTINUOUS') && document.getElementById('printIncludeEmptyMaster').checked;
  const allGroups = collectPrintableLots('BOTH_DEPTS', includeEmpty, '');
  const sel = document.getElementById('printSingleLotSelect');
  const prev = sel.value;
@@ -2953,6 +2990,7 @@ function openAllLotsPrintModal() {
  const curOpt = scopeSel.querySelector('option[value="CURRENT_DEPT"]');
  if (curOpt) curOpt.textContent = 'Semua Lot — ' + state.dept.toUpperCase() + ' Sahaja';
  scopeSel.value = 'CURRENT_DEPT';
+ document.getElementById('printLayoutModeSelect').value = 'PER_LOT';
  document.getElementById('printIncludeEmptyMaster').checked = false;
  populateSingleLotPrintSelect();
  refreshAllLotsPrintPreview();
@@ -2965,8 +3003,20 @@ function closeAllLotsPrintModal() {
 
 function refreshAllLotsPrintPreview() {
  const scope = document.getElementById('printScopeSelect').value;
- const includeEmpty = document.getElementById('printIncludeEmptyMaster').checked;
+ const layoutMode = document.getElementById('printLayoutModeSelect').value;
+ const emptyWrap = document.getElementById('printEmptyMasterWrap');
+ const emptyChk = document.getElementById('printIncludeEmptyMaster');
  const singleWrap = document.getElementById('printSingleLotWrap');
+
+ if (layoutMode === 'CONTINUOUS') {
+ emptyChk.disabled = true;
+ emptyWrap.style.opacity = '0.5';
+ } else {
+ emptyChk.disabled = false;
+ emptyWrap.style.opacity = '1';
+ }
+
+ const includeEmpty = (layoutMode !== 'CONTINUOUS') && emptyChk.checked;
 
  if (scope === 'SINGLE_LOT') {
  singleWrap.classList.remove('hidden');
@@ -2985,14 +3035,20 @@ function refreshAllLotsPrintPreview() {
  totalPages += g.pageCount;
  });
 
+ if (layoutMode === 'CONTINUOUS') {
+ totalPages = totalRolls > 0 ? Math.ceil(totalRolls / PRINT_ROWS_PER_PAGE) : 0;
+ }
+
+ const modeLabel = layoutMode === 'CONTINUOUS' ? 'Gabung Terus' : '1 Lot/ms';
  document.getElementById('printPreviewStats').textContent =
- 'Sedia Dicetak: ' + groups.length + ' Lot • ' + totalRolls + ' Roll • ' + totalPages + ' Muka Surat (A4 Portrait)';
+ 'Sedia: ' + groups.length + ' Lot • ' + totalRolls + ' Roll • ' + totalPages + ' m/s A4 Landscape (' + modeLabel + ')';
 
  const listEl = document.getElementById('printPreviewList');
  const btnExec = document.getElementById('btnExecPrintAllLots');
 
- if (groups.length === 0) {
- listEl.innerHTML = '<div style="text-align:center;padding:14px;font-size:12px;color:#64748b;">Tiada Lot aktif ditemui untuk skop ini.</div>';
+ const noData = (layoutMode === 'CONTINUOUS') ? (totalRolls === 0) : (groups.length === 0);
+ if (noData) {
+ listEl.innerHTML = '<div style="text-align:center;padding:14px;font-size:12px;color:#64748b;">Tiada rekod aktif ditemui untuk skop ini.</div>';
  btnExec.disabled = true;
  btnExec.style.opacity = '0.5';
  return;
@@ -3017,9 +3073,9 @@ function refreshAllLotsPrintPreview() {
 
  const right = document.createElement('div');
  right.style.cssText = 'text-align:right;white-space:nowrap;font-size:11px;font-weight:700;';
- right.innerHTML =
- '<div>' + g.rolls.length + ' Roll</div>' +
- '<div style="color:#64748b;font-weight:600;">' + g.pageCount + ' m/s A4</div>';
+ right.innerHTML = (layoutMode === 'CONTINUOUS')
+ ? ('<div>' + g.rolls.length + ' Roll</div><div style="color:#64748b;font-weight:600;">Gabung 40/ms</div>')
+ : ('<div>' + g.rolls.length + ' Roll</div><div style="color:#64748b;font-weight:600;">' + g.pageCount + ' m/s A4</div>');
 
  row.appendChild(left);
  row.appendChild(right);
@@ -3029,18 +3085,23 @@ function refreshAllLotsPrintPreview() {
  listEl.appendChild(frag);
 }
 
-function buildHalfRollTableHtml(sliceRolls, startBil) {
+function buildHalfRollTableHtml(sliceRolls, startBil, defaultArticle, sideLabel) {
  let rowsHtml = '';
- for (let i = 0; i < 15; i++) {
+ let filledCount = 0;
+
+ for (let i = 0; i < PRINT_ROWS_PER_HALF; i++) {
  const bil = startBil + i;
  const item = sliceRolls[i];
  if (item) {
+ filledCount++;
  const isAl = /-AL$/i.test(item.Lot_No);
+ const artVal = item.Article || defaultArticle || '-';
  rowsHtml +=
  '<tr' + (isAl ? ' class="row-al"' : '') + '>' +
  '<td class="col-no">' + bil + '</td>' +
  '<td>' + escapeHtml(item.Date || '-') + '</td>' +
- '<td>' + escapeHtml(item.Lot_No) + '</td>' +
+ '<td class="col-article" title="' + escapeHtml(artVal) + '">' + escapeHtml(artVal) + '</td>' +
+ '<td class="col-lot mono" title="' + escapeHtml(item.Lot_No) + '">' + escapeHtml(item.Lot_No) + '</td>' +
  '<td class="col-roll mono">' + escapeHtml(item.Roll) + '</td>' +
  '</tr>';
  } else {
@@ -3050,20 +3111,28 @@ function buildHalfRollTableHtml(sliceRolls, startBil) {
  '<td></td>' +
  '<td></td>' +
  '<td></td>' +
+ '<td></td>' +
  '</tr>';
  }
  }
 
- return '<table class="a4-half-table">' +
+ const endBil = startBil + PRINT_ROWS_PER_HALF - 1;
+ return '<div class="a4-half-label">' +
+ '<span>' + escapeHtml(sideLabel) + ' (Bil. ' + startBil + '–' + endBil + ')</span>' +
+ '<span>' + filledCount + ' / ' + PRINT_ROWS_PER_HALF + ' Data</span>' +
+ '</div>' +
+ '<table class="a4-half-table">' +
  '<colgroup>' +
- '<col style="width:10%;">' +
- '<col style="width:29%;">' +
- '<col style="width:37%;">' +
- '<col style="width:24%;">' +
+ '<col style="width:7%;">' +
+ '<col style="width:21%;">' +
+ '<col style="width:27%;">' +
+ '<col style="width:30%;">' +
+ '<col style="width:15%;">' +
  '</colgroup>' +
  '<thead><tr>' +
  '<th>No</th>' +
  '<th>Stock In</th>' +
+ '<th>Article</th>' +
  '<th>Lot No</th>' +
  '<th>Roll No</th>' +
  '</tr></thead>' +
@@ -3071,20 +3140,98 @@ function buildHalfRollTableHtml(sliceRolls, startBil) {
  '</table>';
 }
 
-function buildAllLotsPrintHtml(groups) {
+function buildAllLotsPrintHtml(groups, layoutMode, scope) {
  const printDate = getTodayStr(0);
  const pages = [];
 
+ if (layoutMode === 'CONTINUOUS') {
+ const allRows = [];
+ const dateSet = new Set();
+ const deptSet = new Set();
+ let activeLotCount = 0;
+
  groups.forEach(function(g) {
- const totalChunks = Math.max(1, Math.ceil(g.rolls.length / 30));
+ if (g.rolls.length > 0) {
+ activeLotCount++;
+ deptSet.add(g.dept.toUpperCase());
+ g.rolls.forEach(function(r) {
+ if (r.Date) dateSet.add(r.Date);
+ allRows.push(r);
+ });
+ }
+ });
+
+ const deptTitle = deptSet.size > 0 ? Array.from(deptSet).join(' & ') : state.dept.toUpperCase();
+ const datesList = Array.from(dateSet);
+ const dateSummary = datesList.length > 0
+ ? (datesList.slice(0, 6).join(', ') + (datesList.length > 6 ? (' (+' + (datesList.length - 6) + ' tarikh)') : ''))
+ : '-';
+ const totalChunks = Math.max(1, Math.ceil(allRows.length / PRINT_ROWS_PER_PAGE));
 
  for (let p = 0; p < totalChunks; p++) {
- const chunkStart = p * 30;
- const leftRolls = g.rolls.slice(chunkStart, chunkStart + 15);
- const rightRolls = g.rolls.slice(chunkStart + 15, chunkStart + 30);
+ const chunkStart = p * PRINT_ROWS_PER_PAGE;
+ const leftRolls = allRows.slice(chunkStart, chunkStart + PRINT_ROWS_PER_HALF);
+ const rightRolls = allRows.slice(chunkStart + PRINT_ROWS_PER_HALF, chunkStart + PRINT_ROWS_PER_PAGE);
 
- const leftTable = buildHalfRollTableHtml(leftRolls, chunkStart + 1);
- const rightTable = buildHalfRollTableHtml(rightRolls, chunkStart + 16);
+ const leftTable = buildHalfRollTableHtml(leftRolls, chunkStart + 1, '', 'Paparan Kiri');
+ const rightTable = buildHalfRollTableHtml(rightRolls, chunkStart + PRINT_ROWS_PER_HALF + 1, '', 'Paparan Kanan');
+
+ pages.push(
+ '<div class="a4-lot-page">' +
+ '<div class="a4-top-header">' +
+ '<div>' +
+ '<h2>SENARAI REKOD STOK GABUNGAN (' + escapeHtml(deptTitle) + ')</h2>' +
+ '<div class="a4-top-sub">Logistics Department • Solmax Geosynthetics Asia</div>' +
+ '</div>' +
+ '<div class="a4-top-right">' +
+ '<div><b>Tarikh Cetak:</b> ' + escapeHtml(printDate) + '</div>' +
+ '<div><b>Muka Surat:</b> ' + (p + 1) + ' / ' + totalChunks + ' &nbsp;|&nbsp; <b>Format:</b> A4 Landscape (20 Kiri + 20 Kanan)</div>' +
+ '</div>' +
+ '</div>' +
+
+ '<table class="a4-lot-meta">' +
+ '<tbody>' +
+ '<tr>' +
+ '<td class="meta-lbl">JUMLAH LOT</td>' +
+ '<td class="meta-val">' + activeLotCount + ' Lot Aktif</td>' +
+ '<td class="meta-lbl">JUMLAH ROLL</td>' +
+ '<td class="meta-val">' + allRows.length + ' Roll</td>' +
+ '</tr>' +
+ '<tr>' +
+ '<td class="meta-lbl">JABATAN</td>' +
+ '<td class="meta-val">' + escapeHtml(deptTitle) + '</td>' +
+ '<td class="meta-lbl">STOCK IN</td>' +
+ '<td class="meta-val">' + escapeHtml(dateSummary) + '</td>' +
+ '</tr>' +
+ '</tbody>' +
+ '</table>' +
+
+ '<div class="a4-split-grid">' +
+ '<div>' + leftTable + '</div>' +
+ '<div>' + rightTable + '</div>' +
+ '</div>' +
+
+ '<div class="a4-sign-footer">' +
+ '<div><div>Disemak Oleh (Storekeeper):</div><div class="a4-sign-line"></div><div>Nama / Tarikh:</div></div>' +
+ '<div><div>Disahkan Oleh (Penyelia / Team Leader):</div><div class="a4-sign-line"></div><div>Nama / Tarikh:</div></div>' +
+ '</div>' +
+ '</div>'
+ );
+ }
+ return pages.join('');
+ }
+
+ // Mod asal: 1 Lot bermula pada muka surat A4 Landscape baru (20 Kiri + 20 Kanan)
+ groups.forEach(function(g) {
+ const totalChunks = Math.max(1, Math.ceil(g.rolls.length / PRINT_ROWS_PER_PAGE));
+
+ for (let p = 0; p < totalChunks; p++) {
+ const chunkStart = p * PRINT_ROWS_PER_PAGE;
+ const leftRolls = g.rolls.slice(chunkStart, chunkStart + PRINT_ROWS_PER_HALF);
+ const rightRolls = g.rolls.slice(chunkStart + PRINT_ROWS_PER_HALF, chunkStart + PRINT_ROWS_PER_PAGE);
+
+ const leftTable = buildHalfRollTableHtml(leftRolls, chunkStart + 1, g.Article, 'Paparan Kiri');
+ const rightTable = buildHalfRollTableHtml(rightRolls, chunkStart + PRINT_ROWS_PER_HALF + 1, g.Article, 'Paparan Kanan');
 
  const pageHtml =
  '<div class="a4-lot-page">' +
@@ -3095,7 +3242,7 @@ function buildAllLotsPrintHtml(groups) {
  '</div>' +
  '<div class="a4-top-right">' +
  '<div><b>Tarikh Cetak:</b> ' + escapeHtml(printDate) + '</div>' +
- '<div><b>Muka Surat Lot:</b> ' + (p + 1) + ' / ' + totalChunks + ' &nbsp;|&nbsp; <b>Jumlah:</b> ' + g.rolls.length + ' Roll</div>' +
+ '<div><b>Muka Surat Lot:</b> ' + (p + 1) + ' / ' + totalChunks + ' &nbsp;|&nbsp; <b>Jumlah:</b> ' + g.rolls.length + ' Roll (20 Kiri + 20 Kanan)</div>' +
  '</div>' +
  '</div>' +
 
@@ -3136,15 +3283,17 @@ function buildAllLotsPrintHtml(groups) {
 
 function executeAllLotsPrint() {
  const scope = document.getElementById('printScopeSelect').value;
- const includeEmpty = document.getElementById('printIncludeEmptyMaster').checked;
+ const layoutMode = document.getElementById('printLayoutModeSelect').value;
+ const includeEmpty = (layoutMode !== 'CONTINUOUS') && document.getElementById('printIncludeEmptyMaster').checked;
  const singleKey = document.getElementById('printSingleLotSelect').value;
  const groups = collectPrintableLots(scope, includeEmpty, singleKey);
 
- if (groups.length === 0) {
- return showToast('Tiada Lot aktif untuk dicetak');
+ const totalRolls = groups.reduce(function(acc, g) { return acc + g.rolls.length; }, 0);
+ if (groups.length === 0 || (layoutMode === 'CONTINUOUS' && totalRolls === 0)) {
+ return showToast('Tiada rekod aktif untuk dicetak');
  }
 
- document.getElementById('printArea').innerHTML = buildAllLotsPrintHtml(groups);
+ document.getElementById('printArea').innerHTML = buildAllLotsPrintHtml(groups, layoutMode, scope);
  closeAllLotsPrintModal();
 
  // Tetapkan tajuk dokumen sementara supaya nama fail "Save as PDF" kemas
@@ -3153,7 +3302,8 @@ function executeAllLotsPrint() {
  const scopeTag = scope === 'BOTH_DEPTS'
  ? 'Semua_Lot_Woven_NW'
  : (scope === 'SINGLE_LOT' ? ('Lot_' + groups[0].baseLot) : ('Semua_Lot_' + state.dept));
- document.title = 'NNW_' + scopeTag + '_' + dateTag;
+ const modeTag = layoutMode === 'CONTINUOUS' ? '_Gabung' : '';
+ document.title = 'NNW_Landscape_' + scopeTag + modeTag + '_' + dateTag;
 
  setTimeout(function() {
  window.print();
@@ -3508,7 +3658,7 @@ function exportBackupJson() {
  const url = URL.createObjectURL(blob);
  const a = document.createElement('a');
  a.href = url;
- a.download = 'N&NW_Checker_V2.8.2_Backup_' + getTodayStr(0).replace(/\//g, '-') + '.json';
+ a.download = 'N&NW_Checker_V2.8.3_Backup_' + getTodayStr(0).replace(/\//g, '-') + '.json';
  a.click();
  setTimeout(function() { URL.revokeObjectURL(url); }, 2000);
 }
