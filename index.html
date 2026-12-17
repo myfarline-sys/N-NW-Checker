@@ -328,7 +328,7 @@
 
 <div class="topbar">
  <div>
- <h1>N&amp;NW Checker <span style="font-size:11px;opacity:0.85;">V2.8</span></h1>
+ <h1>N&NW Checker <span style="font-size:11px;opacity:0.85;">V2.8</span></h1>
  <small id="syncStatusText">Sedia • Auto-Save Local + Sheet (A:L)</small>
  </div>
  <div style="display:flex;gap:6px;">
@@ -351,7 +351,7 @@
  </div>
  <div class="err-banner-actions">
  <button type="button" id="errRetryBtn" class="btn btn-danger btn-xs hidden">Cuba Lagi</button>
- <button type="button" class="btn btn-secondary btn-xs" onclick="showError('')" aria-label="Tutup ralat">&times;</button>
+ <button type="button" class="btn btn-secondary btn-xs" onclick="showError('')" aria-label="Tutup ralat">×</button>
  </div>
  </div>
 </div>
@@ -468,7 +468,7 @@
  </div>
  <button type="button" class="btn btn-secondary btn-sm" onclick="clearCurrentSelection()">Reset Pilihan</button>
  </div>
- <button id="btnSubmitChecking" type="button" class="btn btn-primary" onclick="submitChecking()">Simpan &amp; Hantar ke Google Sheet</button>
+ <button id="btnSubmitChecking" type="button" class="btn btn-primary" onclick="submitChecking()">Simpan & Hantar ke Google Sheet</button>
  </div>
 </div>
 
@@ -568,7 +568,7 @@
  </div>
 
  <div class="card">
- <div class="card-title"><span>Tetapan Sambungan &amp; Backup (.json)</span></div>
+ <div class="card-title"><span>Tetapan Sambungan & Backup (.json)</span></div>
  <label>Google Apps Script Web App URL</label>
  <div style="display:flex;gap:6px;margin-bottom:10px;">
  <input type="text" id="scriptUrlInput" placeholder="https://script.google.com/macros/s/.../exec">
@@ -665,7 +665,7 @@
  </div>
  </div>
 
- <button type="button" class="btn btn-primary" onclick="saveLotFormModal()">Simpan &amp; Gunakan Lot Ini</button>
+ <button type="button" class="btn btn-primary" onclick="saveLotFormModal()">Simpan & Gunakan Lot Ini</button>
  </div>
 </div>
 
@@ -673,8 +673,8 @@
 
 <div class="bottom-nav">
  <button type="button" class="nav-item active" onclick="switchTab('checking', this)">1. Checking</button>
- <button type="button" class="nav-item" onclick="switchTab('records', this)">2. Rekod &amp; A4</button>
- <button type="button" class="nav-item" onclick="switchTab('master', this)">3. Master &amp; Sync</button>
+ <button type="button" class="nav-item" onclick="switchTab('records', this)">2. Rekod & A4</button>
+ <button type="button" class="nav-item" onclick="switchTab('master', this)">3. Master & Sync</button>
 </div>
 
 <script>
@@ -904,10 +904,6 @@ function showToast(msg) {
  window._toastTimer = setTimeout(function() { t.style.display = 'none'; }, 3200);
 }
 
-/**
- * Papar atau sembunyikan banner ralat mesra pengguna (#errBanner).
- * Menyokong panggilan lama showError('mesej') serta showError(title, userMsg, detail, retryFn).
- */
 function showError(titleOrMsg, userMsg, detail, retryFn) {
  const b = document.getElementById('errBanner');
  if (!b) return;
@@ -1063,6 +1059,7 @@ function getRollCountsForLot(dept, lotNo) {
  const draft = (dObj && Array.isArray(dObj.rolls)) ? dObj.rolls.length : 0;
  return { synced: synced, excel: excel, pending: pending, draft: draft };
 }
+
 function getCombinedLotOptionsForDept() {
  const masterList = state.dept === 'Woven' ? state.masterWoven : state.masterNonWoven;
  const customList = state.dept === 'Woven' ? state.customLotsWoven : state.customLotsNonWoven;
@@ -1173,6 +1170,7 @@ function updateLotHeaderDisplay() {
  const thumbName = lot || (article ? (article + ' (Tiada Lot)') : ('Pilih Lot ' + state.dept));
  document.getElementById('thumbLotLabel').textContent = lot ? (lot + rollInfo) : thumbName;
 }
+
 function switchRelativeLot(step) {
  saveDraftState();
  const list = getCombinedLotOptionsForDept();
@@ -1188,35 +1186,34 @@ function switchRelativeLot(step) {
 }
 
 function clearActiveLotForDept() {
-  const isWoven = state.dept === 'Woven';
-  const curObj = getActiveLotObj();
-  const cleanCurLot = strTrim(curObj.Lot_No).toUpperCase().replace(/-AL$/i, '');
+ const isWoven = state.dept === 'Woven';
+ const curObj = getActiveLotObj();
+ const cleanCurLot = strTrim(curObj.Lot_No).toUpperCase().replace(/-AL$/i, '');
 
-  if (cleanCurLot && state.draftsByLot) {
-    delete state.draftsByLot[state.dept + '|' + cleanCurLot];
-  }
+ if (cleanCurLot && state.draftsByLot) {
+ delete state.draftsByLot[state.dept + '|' + cleanCurLot];
+ }
 
-  if (isWoven) {
-    state.activeLotWoven = emptyLotForm(100);
-    state.customLotsWoven = [];
-    state.selectedWovenRolls = [];
-  } else {
-    state.activeLotNonWoven = emptyLotForm(100);
-    state.customLotsNonWoven = [];
-    state.selectedNonWovenRolls = [];
-  }
+ if (isWoven) {
+ state.activeLotWoven = emptyLotForm(100);
+ state.customLotsWoven = [];
+ state.selectedWovenRolls = [];
+ } else {
+ state.activeLotNonWoven = emptyLotForm(100);
+ state.customLotsNonWoven = [];
+ state.selectedNonWovenRolls = [];
+ }
 
-  saveLocalNow();
-  updateLotHeaderDisplay();
-  if (isWoven) renderWovenGrid();
-  else {
-    renderNonWovenChips();
-    prefillNextNonWovenStart(true);
-  }
-  closeLotSheetModal();
-  showToast('Lot aktif & draf dikosongkan');
+ saveLocalNow();
+ updateLotHeaderDisplay();
+ if (isWoven) renderWovenGrid();
+ else {
+ renderNonWovenChips();
+ prefillNextNonWovenStart(true);
+ }
+ closeLotSheetModal();
+ showToast('Lot aktif & draf dikosongkan');
 }
-
 
 function openLotSheetModal() {
  saveDraftState();
@@ -1328,24 +1325,24 @@ function renderLotSheetList() {
 }
 
 function selectLotFromSheet(it) {
-  saveDraftState();
-  setActiveLotObj({
-    Lot_No: it.Lot_No || '',
-    Article: it.Article || '',
-    Item_Master: it.Item_Master || '',
-    Item_Description: it.Item_Description || '',
-    Width: it.Width || '',
-    MTR: it.MTR || 100,
-    Location: it.Location || ''
-  });
-  restoreDraftForActiveLot();
-  updateLotHeaderDisplay();
-  saveLocal();
-  if (state.dept === 'Woven') renderWovenGrid();
-  else {
-    renderNonWovenChips();
-    prefillNextNonWovenStart(true);
-  }
+ saveDraftState();
+ setActiveLotObj({
+ Lot_No: it.Lot_No || '',
+ Article: it.Article || '',
+ Item_Master: it.Item_Master || '',
+ Item_Description: it.Item_Description || '',
+ Width: it.Width || '',
+ MTR: it.MTR || 100,
+ Location: it.Location || ''
+ });
+ restoreDraftForActiveLot();
+ updateLotHeaderDisplay();
+ saveLocal();
+ if (state.dept === 'Woven') renderWovenGrid();
+ else {
+ renderNonWovenChips();
+ prefillNextNonWovenStart(true);
+ }
 }
 
 function populateModalMasterSelect() {
@@ -1758,25 +1755,26 @@ function getLastNonWovenRollInfoForActiveLot() {
 }
 
 function prefillNextNonWovenStart(forceUpdate) {
-  const startEl = document.getElementById('nwRangeStart');
-  const endEl = document.getElementById('nwRangeEnd');
-  if (!startEl) return;
+ const startEl = document.getElementById('nwRangeStart');
+ const endEl = document.getElementById('nwRangeEnd');
+ if (!startEl) return;
 
-  const lastInfo = getLastNonWovenRollInfoForActiveLot();
-  const nextVal = lastInfo.maxNum > 0 ? lastInfo.nextCode : '001';
+ const lastInfo = getLastNonWovenRollInfoForActiveLot();
+ const nextVal = lastInfo.maxNum > 0 ? lastInfo.nextCode : '001';
 
-  startEl.placeholder = lastInfo.maxNum > 0 ? ('Sambung: ' + nextVal) : 'Cth: 001';
+ startEl.placeholder = lastInfo.maxNum > 0 ? ('Sambung: ' + nextVal) : 'Cth: 001';
 
-  const isUserTyping = (document.activeElement === startEl) && !forceUpdate;
-  if (!isUserTyping) {
-    startEl.value = nextVal;
-  }
+ const isUserTyping = (document.activeElement === startEl) && !forceUpdate;
+ if (!isUserTyping) {
+ startEl.value = nextVal;
+ }
 
-  if (endEl) {
-    const baseNum = lastInfo.maxNum > 0 ? lastInfo.nextNum : 1;
-    endEl.placeholder = 'Cth: ' + normalizeRollCode(baseNum + 9);
-  }
+ if (endEl) {
+ const baseNum = lastInfo.maxNum > 0 ? lastInfo.nextNum : 1;
+ endEl.placeholder = 'Cth: ' + normalizeRollCode(baseNum + 9);
+ }
 }
+
 function addNonWovenRange() {
  const rawS = strTrim(document.getElementById('nwRangeStart').value);
  const rawE = strTrim(document.getElementById('nwRangeEnd').value);
@@ -2033,6 +2031,20 @@ function updateSummary() {
  }
 }
 
+function clearPendingByIds(logKey, sentRows, respSyncedIds) {
+ const targetIds = new Set(
+ Array.isArray(respSyncedIds) && respSyncedIds.length > 0
+ ? respSyncedIds.map(function(id) { return strTrim(id); }).filter(Boolean)
+ : sentRows.map(function(r) { return strTrim(r.Timestamp_ID); }).filter(Boolean)
+ );
+ if (targetIds.size === 0) return;
+ state[logKey].forEach(function(item) {
+ if (targetIds.has(strTrim(item.Timestamp_ID))) {
+ delete item._pending;
+ }
+ });
+}
+
 async function submitChecking() {
  if (isSubmitting) return;
  const lotObj = getActiveLotObj();
@@ -2117,7 +2129,7 @@ async function submitChecking() {
  const resp = await postToAppsScript({ action: 'appendLogs', dept: state.dept, rows: rows });
  if (resp && resp.status === 'success') {
  const key = state.dept === 'Woven' ? 'logWoven' : 'logNonWoven';
- state[key].forEach(function(item) { delete item._pending; });
+ clearPendingByIds(key, rows, resp.syncedIds);
  saveLocal();
  updateLotHeaderDisplay();
  renderRecords();
@@ -2280,7 +2292,7 @@ function renderRecords() {
  btnDel.className = 'btn btn-danger btn-xs';
  btnDel.textContent = '×';
  btnDel.onclick = (function(rec) {
- return function() { deleteRecord(rec.Lot_No, rec.Roll, rec.Date); };
+ return function() { deleteRecord(rec.Lot_No, rec.Roll, rec.Date, rec.Timestamp_ID); };
  })(r);
  tdAct.appendChild(btnDel);
 
@@ -2329,7 +2341,12 @@ function renderRecords() {
 function syncUpdateFlagToSheet(targetRows, updateVal) {
  if (!state.scriptUrl || !targetRows || targetRows.length === 0) return;
  const items = targetRows.map(function(r) {
- return { Lot_No: r.Lot_No, Roll: String(r.Roll), Date: r.Date };
+ return {
+ Lot_No: r.Lot_No,
+ Roll: String(r.Roll),
+ Date: r.Date,
+ Timestamp_ID: r.Timestamp_ID || ''
+ };
  });
  postToAppsScript({
  action: 'updateLogStatus',
@@ -2404,11 +2421,14 @@ function fallbackCopyText(text, onDone) {
  }
 }
 
-async function deleteRecord(lot, roll, dateStr) {
+async function deleteRecord(lot, roll, dateStr, timestampId) {
  if (!confirm('Padam Roll ' + roll + ' (' + lot + ')?')) return;
  const key = state.dept === 'Woven' ? 'logWoven' : 'logNonWoven';
+ const cleanTs = strTrim(timestampId);
  state[key] = state[key].filter(function(r) {
- const match = (String(r.Lot_No) === lot && String(r.Roll) === roll && String(r.Date) === dateStr);
+ const match = cleanTs
+ ? (strTrim(r.Timestamp_ID) === cleanTs)
+ : (String(r.Lot_No) === lot && String(r.Roll) === roll && String(r.Date) === dateStr);
  if (match) setRowExcelCopied(state.dept, r, false);
  return !match;
  });
@@ -2420,7 +2440,14 @@ async function deleteRecord(lot, roll, dateStr) {
 
  if (state.scriptUrl) {
  try {
- await postToAppsScript({ action: 'deleteLogRow', dept: state.dept, Lot_No: lot, Roll: roll, Date: dateStr });
+ await postToAppsScript({
+ action: 'deleteLogRow',
+ dept: state.dept,
+ Lot_No: lot,
+ Roll: roll,
+ Date: dateStr,
+ Timestamp_ID: cleanTs
+ });
  } catch (e) {
  showError(
  'Padam Rekod di Sheet Gagal',
@@ -2432,21 +2459,54 @@ async function deleteRecord(lot, roll, dateStr) {
  }
 }
 
+function buildLotArchiveMeta(dept, cleanLot) {
+ const isWoven = dept === 'Woven';
+ const masterKey = isWoven ? 'masterWoven' : 'masterNonWoven';
+ const logKey = isWoven ? 'logWoven' : 'logNonWoven';
+ const archiveTabName = isWoven ? 'Archive_Woven' : 'Archive_Non-Woven';
+
+ const matchedMaster = state[masterKey].find(function(m) {
+ return strTrim(m.Lot_No).toUpperCase().replace(/-AL$/i, '') === cleanLot;
+ }) || {};
+ const matchedLogs = state[logKey].filter(function(r) {
+ return strTrim(r.Lot_No).toUpperCase().replace(/-AL$/i, '') === cleanLot;
+ });
+ const movedRolls = matchedLogs.length;
+ const movedMtr = matchedLogs.reduce(function(acc, r) { return acc + (Number(r.MTR) || 0); }, 0);
+ const sampleLog = matchedLogs[0] || {};
+
+ return {
+ dept: dept,
+ lotNo: cleanLot,
+ article: strTrim(matchedMaster.Article || sampleLog.Article),
+ itemMaster: strTrim(matchedMaster.Item_Master || sampleLog.Item_Master),
+ desc: strTrim(matchedMaster.Item_Description || sampleLog.Item_Description),
+ width: strTrim(matchedMaster.Width || sampleLog.Width),
+ mtr: matchedMaster.MTR || sampleLog.MTR || '',
+ location: strTrim(matchedMaster.Location || sampleLog.Location),
+ movedRolls: movedRolls,
+ movedMtr: movedMtr,
+ archiveTab: archiveTabName,
+ dateStr: getTodayStr(0)
+ };
+}
+
 async function archiveSelectedLot() {
- const lot = document.getElementById('archiveLotSelect').value;
+ const lot = strTrim(document.getElementById('archiveLotSelect').value).toUpperCase().replace(/-AL$/i, '');
  if (!lot) return showToast('Sila pilih Lot untuk diarkibkan');
  if (!confirm('Pindahkan semua rekod Lot ' + lot + ' ke tab Archive_' + state.dept + '?')) return;
 
+ const metaInfo = buildLotArchiveMeta(state.dept, lot);
  const isWovenArc = state.dept === 'Woven';
  const key = isWovenArc ? 'logWoven' : 'logNonWoven';
  const customKeyArc = isWovenArc ? 'customLotsWoven' : 'customLotsNonWoven';
  state[key] = state[key].filter(function(r) {
- const isTarget = strTrim(r.Lot_No).replace(/-AL$/i, '') === lot;
+ const isTarget = strTrim(r.Lot_No).toUpperCase().replace(/-AL$/i, '') === lot;
  if (isTarget) setRowExcelCopied(state.dept, r, false);
  return !isTarget;
  });
  state[customKeyArc] = state[customKeyArc].filter(function(c) {
- return strTrim(c.Lot_No).replace(/-AL$/i, '') !== lot;
+ return strTrim(c.Lot_No).toUpperCase().replace(/-AL$/i, '') !== lot;
  });
  const curActArc = isWovenArc ? state.activeLotWoven : state.activeLotNonWoven;
  if (strTrim(curActArc.Lot_No).toUpperCase().replace(/-AL$/i, '') === lot) {
@@ -2466,6 +2526,7 @@ async function archiveSelectedLot() {
  action: 'archiveLot',
  dept: state.dept,
  lots: [lot],
+ metaByLot: { [lot]: metaInfo },
  archivedDate: getTodayStr(0)
  });
  } catch (e) {
@@ -2578,35 +2639,11 @@ async function deleteLotAndLogsEverywhere(dept, lotNo) {
  const archiveTabName = dept === 'Woven' ? 'Archive_Woven' : 'Archive_Non-Woven';
  if (!confirm('Pindahkan semua rekod Lot ' + cleanLot + ' ke tab ' + archiveTabName + ' dan buang daripada Master & Checking?')) return;
 
+ const metaInfo = buildLotArchiveMeta(dept, cleanLot);
  const isWoven = dept === 'Woven';
  const masterKey = isWoven ? 'masterWoven' : 'masterNonWoven';
  const customKey = isWoven ? 'customLotsWoven' : 'customLotsNonWoven';
  const logKey = isWoven ? 'logWoven' : 'logNonWoven';
-
- const matchedMaster = state[masterKey].find(function(m) {
- return strTrim(m.Lot_No).toUpperCase().replace(/-AL$/i, '') === cleanLot;
- }) || {};
- const matchedLogs = state[logKey].filter(function(r) {
- return strTrim(r.Lot_No).toUpperCase().replace(/-AL$/i, '') === cleanLot;
- });
- const movedRolls = matchedLogs.length;
- const movedMtr = matchedLogs.reduce(function(acc, r) { return acc + (Number(r.MTR) || 0); }, 0);
- const sampleLog = matchedLogs[0] || {};
-
- const metaInfo = {
- dept: dept,
- lotNo: cleanLot,
- article: strTrim(matchedMaster.Article || sampleLog.Article),
- itemMaster: strTrim(matchedMaster.Item_Master || sampleLog.Item_Master),
- desc: strTrim(matchedMaster.Item_Description || sampleLog.Item_Description),
- width: strTrim(matchedMaster.Width || sampleLog.Width),
- mtr: matchedMaster.MTR || sampleLog.MTR || '',
- location: strTrim(matchedMaster.Location || sampleLog.Location),
- movedRolls: movedRolls,
- movedMtr: movedMtr,
- archiveTab: archiveTabName,
- dateStr: getTodayStr(0)
- };
 
  state[masterKey] = state[masterKey].filter(function(m) {
  return strTrim(m.Lot_No).toUpperCase().replace(/-AL$/i, '') !== cleanLot;
@@ -2728,14 +2765,14 @@ async function syncTwoWay() {
  if (pendingWoven.length > 0) {
  const r1 = await postToAppsScript({ action: 'appendLogs', dept: 'Woven', rows: pendingWoven });
  if (r1 && r1.status === 'success') {
- state.logWoven.forEach(function(r) { delete r._pending; });
+ clearPendingByIds('logWoven', pendingWoven, r1.syncedIds);
  }
  }
  const pendingNW = state.logNonWoven.filter(function(r) { return r._pending; });
  if (pendingNW.length > 0) {
  const r2 = await postToAppsScript({ action: 'appendLogs', dept: 'Non-Woven', rows: pendingNW });
  if (r2 && r2.status === 'success') {
- state.logNonWoven.forEach(function(r) { delete r._pending; });
+ clearPendingByIds('logNonWoven', pendingNW, r2.syncedIds);
  }
  }
 
