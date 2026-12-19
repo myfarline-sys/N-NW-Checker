@@ -12,7 +12,7 @@
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>N&NW Checker V2.8.3</title>
+<title>N&NW Checker V2.8.4</title>
 <style>
  :root {
  --primary: #1d4ed8;
@@ -51,9 +51,35 @@
  .sync-btn {
  background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.4);
  color: #fff; padding: 6px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer;
+ display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+ transition: background 0.2s, border-color 0.2s, transform 0.15s;
+ }
+ .sync-btn:active {
+ transform: scale(0.96);
+ }
+ .sync-icon {
+ display: inline-block; line-height: 1; font-size: 14px; font-weight: 800;
+ }
+ .sync-btn.is-syncing {
+ background: rgba(255,255,255,0.32); border-color: #fff; cursor: wait;
+ }
+ .sync-btn.is-syncing .sync-icon {
+ animation: nnwSpin 0.8s linear infinite;
  }
  .sync-btn.has-queue {
  background: #f59e0b; border-color: #fde68a; color: #fff;
+ animation: nnwPulseQueue 1.8s ease-in-out infinite;
+ }
+ .sync-btn.is-done {
+ background: #16a34a; border-color: #86efac; color: #fff;
+ }
+ @keyframes nnwSpin {
+ from { transform: rotate(0deg); }
+ to { transform: rotate(360deg); }
+ }
+ @keyframes nnwPulseQueue {
+ 0%, 100% { box-shadow: 0 0 0 0 rgba(253, 230, 138, 0.75); }
+ 50% { box-shadow: 0 0 0 6px rgba(253, 230, 138, 0); }
  }
  .dept-bar {
  display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 10px 12px 4px;
@@ -507,12 +533,12 @@
 
 <div class="topbar">
  <div>
- <h1>N&amp;NW Checker <span style="font-size:11px;opacity:0.85;">V2.8.3</span></h1>
+ <h1>N&amp;NW Checker <span style="font-size:11px;opacity:0.85;">V2.8.4</span></h1>
  <small id="syncStatusText">Sedia • Auto-Save Local + Sheet (A:L)</small>
  </div>
  <div style="display:flex;gap:6px;">
  <button class="sync-btn" type="button" onclick="openNewLotModal()">+ Lot</button>
- <button id="btnTopSync" class="sync-btn" type="button" onclick="syncTwoWay()">↻ Sync</button>
+ <button id="btnTopSync" class="sync-btn" type="button" onclick="syncTwoWay()"><span id="syncBtnIcon" class="sync-icon">↻</span><span id="syncBtnLabel">Sync</span></button>
  </div>
 </div>
 
@@ -915,6 +941,9 @@ const NW_MAX_AUTOFILL_SKIP = 200;
 
 let isSubmitting = false;
 let isSyncing = false;
+let activeSyncOps = 0;
+let syncJustSucceeded = false;
+let syncDoneTimer = null;
 let isEditingExistingLot = false;
 let editingOrigLotNo = '';
 let editingOrigItemMaster = '';
@@ -1066,16 +1095,63 @@ function getTotalPendingCount() {
  return pW + pNW + pAct;
 }
 
+function triggerSyncDoneFlash() {
+ if (activeSyncOps > 0 || isSyncing || getTotalPendingCount() > 0) return;
+ syncJustSucceeded = true;
+ clearTimeout(syncDoneTimer);
+ updateSyncQueueIndicator();
+ syncDoneTimer = setTimeout(function() {
+ syncJustSucceeded = false;
+ updateSyncQueueIndicator();
+ }, 1600);
+}
+
+function beginNetworkSyncVisual() {
+ activeSyncOps++;
+ syncJustSucceeded = false;
+ clearTimeout(syncDoneTimer);
+ updateSyncQueueIndicator();
+}
+
+function endNetworkSyncVisual(showDoneFlash) {
+ activeSyncOps = Math.max(0, activeSyncOps - 1);
+ if (showDoneFlash) {
+ triggerSyncDoneFlash();
+ } else {
+ updateSyncQueueIndicator();
+ }
+}
+
 function updateSyncQueueIndicator() {
  const btn = document.getElementById('btnTopSync');
- if (!btn) return;
+ const iconEl = document.getElementById('syncBtnIcon');
+ const labelEl = document.getElementById('syncBtnLabel');
+ if (!btn || !iconEl || !labelEl) return;
+
  const totalPending = getTotalPendingCount();
- if (totalPending > 0) {
- btn.textContent = '↻ Sync (' + totalPending + ')';
+ const busy = isSyncing || activeSyncOps > 0;
+
+ btn.classList.remove('is-syncing', 'has-queue', 'is-done');
+
+ if (busy) {
+ btn.classList.add('is-syncing');
+ iconEl.textContent = '↻';
+ labelEl.textContent = totalPending > 0 ? ('Sync (' + totalPending + ')...') : 'Sync...';
+ btn.disabled = isSyncing;
+ } else if (syncJustSucceeded && totalPending === 0) {
+ btn.classList.add('is-done');
+ iconEl.textContent = '✓';
+ labelEl.textContent = 'Synced';
+ btn.disabled = false;
+ } else if (totalPending > 0) {
  btn.classList.add('has-queue');
+ iconEl.textContent = '↻';
+ labelEl.textContent = 'Sync (' + totalPending + ')';
+ btn.disabled = false;
  } else {
- btn.textContent = '↻ Sync';
- btn.classList.remove('has-queue');
+ iconEl.textContent = '↻';
+ labelEl.textContent = 'Sync';
+ btn.disabled = false;
  }
 }
 
@@ -1092,9 +1168,12 @@ function enqueuePendingAction(payload) {
 
 async function sendActionOrQueue(payload, onQueuedMsg) {
  if (!state.scriptUrl) return { ok: false, queued: false };
+ beginNetworkSyncVisual();
+ let okSent = false;
  try {
  const resp = await postToAppsScript(payload);
  if (resp && resp.status === 'success') {
+ okSent = true;
  return { ok: true, resp: resp };
  }
  throw new Error((resp && resp.message) || 'Ralat dari Apps Script');
@@ -1103,6 +1182,8 @@ async function sendActionOrQueue(payload, onQueuedMsg) {
  document.getElementById('syncStatusText').textContent = 'Pending Sync (' + getTotalPendingCount() + ' giliran local)';
  if (onQueuedMsg) showToast(onQueuedMsg);
  return { ok: false, queued: true, error: e };
+ } finally {
+ endNetworkSyncVisual(okSent);
  }
 }
 
@@ -2399,11 +2480,14 @@ async function submitChecking() {
  renderRecords();
 
  if (state.scriptUrl) {
+ beginNetworkSyncVisual();
+ let submitSentOk = false;
  try {
  showError('');
  document.getElementById('syncStatusText').textContent = 'Menghantar ke Google Sheet (A:L)...';
  const resp = await postToAppsScript({ action: 'appendLogs', dept: deptNow, rows: rows });
  if (resp && resp.status === 'success') {
+ submitSentOk = true;
  const key = deptNow === 'Woven' ? 'logWoven' : 'logNonWoven';
  const confirmedIds = Array.isArray(resp.syncedIds)
  ? resp.syncedIds
@@ -2430,6 +2514,8 @@ async function submitChecking() {
  document.getElementById('syncStatusText').textContent = 'Pending Sync (Disimpan Local)';
  showError('Gagal hantar ke Sheet: ' + e.message + '. Data disimpan di telefon.');
  showToast('Disimpan Local (Pending Sync)');
+ } finally {
+ endNetworkSyncVisual(submitSentOk);
  }
  } else {
  showToast('Disimpan ' + rows.length + ' baris di telefon');
@@ -3558,6 +3644,10 @@ async function syncTwoWay() {
  if (!state.scriptUrl) return showToast('Masukkan URL Apps Script di Tab 3');
  saveDraftState();
  isSyncing = true;
+ syncJustSucceeded = false;
+ clearTimeout(syncDoneTimer);
+ updateSyncQueueIndicator();
+ let syncOk = false;
  try {
  showError('');
  document.getElementById('syncStatusText').textContent = 'Menyegerakkan data...';
@@ -3637,6 +3727,7 @@ async function syncTwoWay() {
  renderRecords();
  renderMasterTable();
  }
+ syncOk = true;
  document.getElementById('syncStatusText').textContent = 'Synced • ' + new Date().toLocaleTimeString();
  showToast('Sync berjaya! (Draf & giliran selamat)');
  } else {
@@ -3648,7 +3739,8 @@ async function syncTwoWay() {
  showToast('Sync gagal — data local & draf selamat');
  } finally {
  isSyncing = false;
- updateSyncQueueIndicator();
+ if (syncOk) triggerSyncDoneFlash();
+ else updateSyncQueueIndicator();
  }
 }
 
@@ -3658,7 +3750,7 @@ function exportBackupJson() {
  const url = URL.createObjectURL(blob);
  const a = document.createElement('a');
  a.href = url;
- a.download = 'N&NW_Checker_V2.8.3_Backup_' + getTodayStr(0).replace(/\//g, '-') + '.json';
+ a.download = 'N&NW_Checker_V2.8.4_Backup_' + getTodayStr(0).replace(/\//g, '-') + '.json';
  a.click();
  setTimeout(function() { URL.revokeObjectURL(url); }, 2000);
 }
