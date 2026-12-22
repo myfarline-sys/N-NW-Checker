@@ -1176,8 +1176,17 @@ async function sendActionOrQueue(payload, onQueuedMsg) {
  okSent = true;
  return { ok: true, resp: resp };
  }
- throw new Error((resp && resp.message) || 'Ralat dari Apps Script');
+ const err = new Error((resp && resp.message) || 'Ralat dari Apps Script');
+ if (resp && resp.code === 'INVALID_PAYLOAD') {
+ err.code = 'INVALID_PAYLOAD';
+ }
+ throw err;
  } catch (e) {
+ if (e && e.code === 'INVALID_PAYLOAD') {
+ showError('Payload ditolak pelayan: ' + e.message);
+ showToast('Ralat data: ' + e.message);
+ return { ok: false, queued: false, error: e };
+ }
  enqueuePendingAction(payload);
  document.getElementById('syncStatusText').textContent = 'Pending Sync (' + getTotalPendingCount() + ' giliran local)';
  if (onQueuedMsg) showToast(onQueuedMsg);
@@ -1852,6 +1861,11 @@ async function fetchWithTimeout(url, options, timeoutMs) {
 }
 
 async function postToAppsScript(payloadObj) {
+ if (!payloadObj || typeof payloadObj !== 'object' || !strTrim(payloadObj.action)) {
+ const err = new Error('Payload permintaan tidak sah (action kosong).');
+ err.code = 'INVALID_PAYLOAD';
+ throw err;
+ }
  const res = await fetchWithTimeout(state.scriptUrl, {
  method: 'POST',
  redirect: 'follow',
@@ -1862,6 +1876,9 @@ async function postToAppsScript(payloadObj) {
  try {
  return JSON.parse(text);
  } catch (e) {
+ if (!res.ok) {
+ throw new Error('Ralat HTTP ' + res.status + ' dari Apps Script');
+ }
  throw new Error('Apps Script memulangkan HTML/Ralat (Semak Deploy: Anyone)');
  }
 }
@@ -2395,6 +2412,9 @@ function updateSummary() {
 
 async function submitChecking() {
  if (isSubmitting) return;
+ if (isSyncing) {
+ return showToast('Sedang menyegerakkan data... sila cuba sebentar lagi');
+ }
  checkMidnightDateRollover();
 
  const lotObj = getActiveLotObj();
@@ -2418,7 +2438,7 @@ async function submitChecking() {
  const width = strTrim(lotObj.Width);
  const stdMtr = Number(lotObj.MTR) || 100;
  const location = strTrim(lotObj.Location);
- const stampBase = Date.now();
+ const stampBase = Date.now() + '_' + Math.random().toString(36).slice(2, 7);
  const deptNow = state.dept;
 
  let rows = [];
@@ -2865,14 +2885,25 @@ function buildArchiveMeta(dept, cleanLot) {
 }
 
 async function archiveSelectedLot() {
+ if (isSyncing || isSubmitting) {
+ return showToast('Tunggu proses penghantaran/Sync selesai sebelum arkib');
+ }
  const rawLot = document.getElementById('archiveLotSelect').value;
  const lot = cleanLotKey(rawLot);
  if (!lot) return showToast('Sila pilih Lot untuk diarkibkan');
- if (!confirm('Pindahkan semua rekod Lot ' + lot + ' ke tab Archive_' + state.dept + '?')) return;
 
  const deptNow = state.dept;
  const isWovenArc = deptNow === 'Woven';
  const key = isWovenArc ? 'logWoven' : 'logNonWoven';
+ const pendingLotCount = state[key].filter(function(r) {
+ return r._pending && cleanLotKey(r.Lot_No) === lot;
+ }).length;
+ if (pendingLotCount > 0) {
+ return showToast('⛔ Lot ' + lot + ' masih ada ' + pendingLotCount + ' roll Pending Sync. Tekan Sync dahulu sebelum arkib!');
+ }
+
+ if (!confirm('Pindahkan semua rekod Lot ' + lot + ' ke tab Archive_' + deptNow + '?')) return;
+
  const customKeyArc = isWovenArc ? 'customLotsWoven' : 'customLotsNonWoven';
  const metaInfo = buildArchiveMeta(deptNow, lot);
 
@@ -3521,15 +3552,26 @@ async function deleteMasterItem(idx) {
 }
 
 async function deleteLotAndLogsEverywhere(dept, lotNo) {
+ if (isSyncing || isSubmitting) {
+ return showToast('Tunggu proses penghantaran/Sync selesai sebelum arkib');
+ }
  const cleanLot = cleanLotKey(lotNo);
  if (!cleanLot) return;
- const archiveTabName = dept === 'Woven' ? 'Archive_Woven' : 'Archive_Non-Woven';
- if (!confirm('Pindahkan semua rekod Lot ' + cleanLot + ' ke tab ' + archiveTabName + ' dan buang daripada Master & Checking?')) return;
 
  const isWoven = dept === 'Woven';
  const masterKey = isWoven ? 'masterWoven' : 'masterNonWoven';
  const customKey = isWoven ? 'customLotsWoven' : 'customLotsNonWoven';
  const logKey = isWoven ? 'logWoven' : 'logNonWoven';
+
+ const pendingLotCount = state[logKey].filter(function(r) {
+ return r._pending && cleanLotKey(r.Lot_No) === cleanLot;
+ }).length;
+ if (pendingLotCount > 0) {
+ return showToast('⛔ Lot ' + cleanLot + ' masih ada ' + pendingLotCount + ' roll Pending Sync. Tekan Sync dahulu sebelum arkib!');
+ }
+
+ const archiveTabName = isWoven ? 'Archive_Woven' : 'Archive_Non-Woven';
+ if (!confirm('Pindahkan semua rekod Lot ' + cleanLot + ' ke tab ' + archiveTabName + ' dan buang daripada Master & Checking?')) return;
 
  const metaInfo = buildArchiveMeta(dept, cleanLot);
 
@@ -3623,24 +3665,61 @@ function saveScriptUrl() {
  syncTwoWay();
 }
 
+function dedupePendingAgainstServer(serverRows, pendingRows) {
+ if (!Array.isArray(pendingRows) || pendingRows.length === 0) return [];
+ const tsSet = new Set();
+ const lotRollSet = new Set();
+ (Array.isArray(serverRows) ? serverRows : []).forEach(function(r) {
+ const ts = strTrim(r.Timestamp_ID);
+ if (ts) tsSet.add(ts);
+ const cLot = cleanLotKey(r.Lot_No);
+ const cRoll = normalizeRollCode(r.Roll);
+ if (cLot && cRoll) lotRollSet.add(cLot + '|' + cRoll);
+ });
+ return pendingRows.filter(function(p) {
+ const ts = strTrim(p.Timestamp_ID);
+ if (ts && tsSet.has(ts)) return false;
+ const cLot = cleanLotKey(p.Lot_No);
+ const cRoll = normalizeRollCode(p.Roll);
+ if (cLot && cRoll && lotRollSet.has(cLot + '|' + cRoll)) return false;
+ return true;
+ });
+}
+
 async function flushPendingActionsQueue() {
- if (!Array.isArray(state.pendingActions) || state.pendingActions.length === 0) return true;
+ if (!Array.isArray(state.pendingActions) || state.pendingActions.length === 0) return 0;
+ let droppedInvalid = 0;
  while (state.pendingActions.length > 0) {
  const nextJob = state.pendingActions[0];
+ if (!nextJob || !nextJob.payload || typeof nextJob.payload !== 'object' || !strTrim(nextJob.payload.action)) {
+ state.pendingActions.shift();
+ droppedInvalid++;
+ saveLocalNow();
+ updateSyncQueueIndicator();
+ continue;
+ }
  const resp = await postToAppsScript(nextJob.payload);
  if (resp && resp.status === 'success') {
  state.pendingActions.shift();
+ saveLocalNow();
+ updateSyncQueueIndicator();
+ } else if (resp && resp.code === 'INVALID_PAYLOAD') {
+ state.pendingActions.shift();
+ droppedInvalid++;
  saveLocalNow();
  updateSyncQueueIndicator();
  } else {
  throw new Error((resp && resp.message) || ('Gagal proses giliran ' + nextJob.payload.action));
  }
  }
- return true;
+ return droppedInvalid;
 }
 
 async function syncTwoWay() {
  if (isSyncing) return;
+ if (isSubmitting) {
+ return showToast('Sedang menghantar rekod... sila cuba Sync sebentar lagi');
+ }
  if (!state.scriptUrl) return showToast('Masukkan URL Apps Script di Tab 3');
  saveDraftState();
  isSyncing = true;
@@ -3648,6 +3727,7 @@ async function syncTwoWay() {
  clearTimeout(syncDoneTimer);
  updateSyncQueueIndicator();
  let syncOk = false;
+ let droppedInvalidJobs = 0;
  try {
  showError('');
  document.getElementById('syncStatusText').textContent = 'Menyegerakkan data...';
@@ -3682,7 +3762,7 @@ async function syncTwoWay() {
 
  if (Array.isArray(state.pendingActions) && state.pendingActions.length > 0) {
  document.getElementById('syncStatusText').textContent = 'Menghantar ' + state.pendingActions.length + ' giliran offline...';
- await flushPendingActionsQueue();
+ droppedInvalidJobs = await flushPendingActionsQueue();
  }
 
  const res = await fetchWithTimeout(state.scriptUrl, { redirect: 'follow' }, 25000);
@@ -3691,6 +3771,9 @@ async function syncTwoWay() {
  try {
  data = JSON.parse(text);
  } catch (parseErr) {
+ if (!res.ok) {
+ throw new Error('Ralat HTTP ' + res.status + ' dari Apps Script.');
+ }
  throw new Error('URL Apps Script tidak memulangkan JSON (Semak Deploy: Anyone).');
  }
 
@@ -3699,13 +3782,13 @@ async function syncTwoWay() {
  const stillPendingNW = state.logNonWoven.filter(function(r) { return r._pending; });
 
  if (Array.isArray(data.logWoven)) {
- state.logWoven = data.logWoven.concat(stillPendingW);
+ state.logWoven = data.logWoven.concat(dedupePendingAgainstServer(data.logWoven, stillPendingW));
  }
  if (Array.isArray(data.logNonWoven)) {
  const normalizedNW = data.logNonWoven.map(function(item) {
  return Object.assign({}, item, { Roll: normalizeRollCode(item.Roll) });
  });
- state.logNonWoven = normalizedNW.concat(stillPendingNW);
+ state.logNonWoven = normalizedNW.concat(dedupePendingAgainstServer(normalizedNW, stillPendingNW));
  }
 
  if (Array.isArray(data.masterWoven)) {
@@ -3717,6 +3800,9 @@ async function syncTwoWay() {
 
  pruneStaleExcelCopiedKeys();
  saveLocalNow();
+ if (droppedInvalidJobs > 0) {
+ showError(droppedInvalidJobs + ' giliran offline tidak sah telah dibuang supaya Sync tidak tersekat.');
+ }
 
  try {
  setDept(state.dept);
