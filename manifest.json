@@ -2,12 +2,12 @@
   "name": "N&NW Checker",
   "short_name": "N&NW Checker",
   "description": "Semakan gulungan dan lot Woven serta Non-Woven",
-  "start_url": "/N-NW-Checker/",
-  "scope": "/N-NW-Checker/",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#ea580c",
-  "theme_color": "#ea580c",
+  "background_color": "#1d4ed8",
+  "theme_color": "#1d4ed8",
   "icons": [
     {
       "src": "icon-192.png",
