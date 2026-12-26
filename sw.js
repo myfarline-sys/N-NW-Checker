@@ -1,5 +1,5 @@
-// Service Worker - N&NW Checker V2.9.2 (Offline-First App Shell)
-const CACHE_NAME = 'nnw-checker-v2.9.2';
+// Service Worker - N&NW Checker V2.9.3 (Offline-First App Shell)
+const CACHE_NAME = 'nnw-checker-v2.9.3';
 const CORE_APP_SHELL_ASSETS = [
   './',
   './index.html',

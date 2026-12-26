@@ -12,7 +12,7 @@
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>N&NW Checker V2.9.2</title>
+<title>N&NW Checker V2.9.3</title>
 <style>
  :root {
  --primary: #1d4ed8;
@@ -114,6 +114,15 @@
  .login-brand h2 { margin: 0; font-size: 19px; font-weight: 800; color: #0f172a; }
  .login-brand p { margin: 4px 0 0; font-size: 12px; color: var(--muted); font-weight: 600; }
  .login-field { margin-bottom: 12px; }
+ .passcode-wrap { position: relative; display: flex; align-items: center; }
+ .passcode-wrap input { padding-right: 46px; }
+ .passcode-eye-btn {
+ position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+ background: #f1f5f9; border: 1px solid #cbd5e1; color: var(--text);
+ border-radius: 7px; width: 34px; height: 32px; cursor: pointer;
+ display: inline-flex; align-items: center; justify-content: center; font-size: 14px;
+ }
+ .login-hint { font-size: 11px; color: var(--muted); margin-top: 4px; }
  .login-err {
  background: #fef2f2; border: 1px solid #fecaca; color: #991b1b;
  border-radius: 10px; padding: 9px 11px; font-size: 12.5px; font-weight: 600;
@@ -683,18 +692,22 @@
  <div class="login-card">
  <div class="login-brand">
  <img src="icon-192.png" alt="N&amp;NW Checker" onerror="this.style.display='none'">
- <h2 id="loginTitle">N&amp;NW Checker <span style="font-size:12px;color:#1d4ed8;">V2.9.2</span></h2>
+ <h2 id="loginTitle">N&amp;NW Checker <span style="font-size:12px;color:#1d4ed8;">V2.9.3</span></h2>
  <p>Logistics Department • Solmax Geosynthetics Asia</p>
  </div>
 
  <div class="login-field">
  <label for="loginNameInput">Nama Pengguna *</label>
- <input type="text" id="loginNameInput" autocomplete="username" placeholder="Masukkan nama yang berdaftar..." onkeydown="if(event.key==='Enter'){event.preventDefault();submitLogin();}">
+ <input type="text" id="loginNameInput" autocomplete="username" placeholder="Masukkan nama yang berdaftar..." onkeydown="if(event.key==='Enter'){event.preventDefault();onLoginNameEnter();}">
  </div>
 
- <div id="loginPinWrap" class="login-field hidden">
- <label for="loginPinInput">PIN Pengguna</label>
- <input type="password" id="loginPinInput" inputmode="numeric" autocomplete="current-password" placeholder="Masukkan PIN anda..." onkeydown="if(event.key==='Enter'){event.preventDefault();submitLogin();}">
+ <div id="loginPinWrap" class="login-field">
+ <label for="loginPinInput">Passcode Pengguna *</label>
+ <div class="passcode-wrap">
+ <input type="password" id="loginPinInput" autocomplete="current-password" placeholder="Masukkan passcode anda..." onkeydown="if(event.key==='Enter'){event.preventDefault();submitLogin();}">
+ <button type="button" id="btnTogglePasscodeEye" class="passcode-eye-btn" onclick="toggleLoginPasscodeVisibility()" title="Tunjuk / Sembunyi Passcode" aria-label="Tunjuk atau sembunyi passcode">👁️</button>
+ </div>
+ <div class="login-hint">Setiap pengguna mempunyai passcode tersendiri yang ditetapkan pentadbir.</div>
  </div>
 
  <div id="loginErrorBox" class="login-err hidden"></div>
@@ -720,7 +733,7 @@
 <div class="topbar">
  <div style="min-width:0;flex:1;">
  <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
- <h1>N&amp;NW Checker <span style="font-size:11px;opacity:0.85;">V2.9.2</span></h1>
+ <h1>N&amp;NW Checker <span style="font-size:11px;opacity:0.85;">V2.9.3</span></h1>
  <button id="btnUserBadge" class="user-chip-btn hidden" type="button" onclick="logoutUser()" title="Tukar Pengguna / Log Keluar">👤 <span id="topUserName"></span></button>
  </div>
  <small id="syncStatusText">Sedia • Auto-Save Local + Sheet (A:M)</small>
@@ -1144,7 +1157,7 @@
 </div>
 
 <script>
-const APP_VERSION = 'V2.9.2';
+const APP_VERSION = 'V2.9.3';
 const DEFAULT_EXEC_URL = 'https://script.google.com/macros/s/AKfycbyv19BOvudws6zBze1jreNX0bSW_AUxCACOaphflGEOLT2YNNQeNq39Icxwd3fdSBHaSw/exec';
 const STORAGE_KEY = 'nnw_checker_v2_8_1_state';
 const LEGACY_STORAGE_KEYS = [
@@ -1213,6 +1226,7 @@ let state = {
  scriptUrl: DEFAULT_EXEC_URL,
  apiKey: '',
  currentUser: '',
+ authToken: '',
  wovenMax: 30,
  recordsViewMode: getDefaultRecordsViewMode(),
  draftsByLot: {},
@@ -1460,15 +1474,20 @@ function enqueuePendingAction(payload) {
 }
 
 function isServerAuthCode(code) {
- return code === 'USER_UNAUTHORIZED' || code === 'USERS_NOT_CONFIGURED' || code === 'UNAUTHORIZED';
+ return code === 'USER_UNAUTHORIZED' || code === 'PASSCODE_NOT_SET' || code === 'USERS_NOT_CONFIGURED' || code === 'UNAUTHORIZED';
 }
 
 function handleServerAuthError(resp) {
  const code = resp && resp.code ? String(resp.code) : '';
  const msg = (resp && resp.message) ? String(resp.message) : 'Akses ditolak oleh pelayan.';
+ if (code === 'PASSCODE_NOT_SET') {
+ document.getElementById('syncStatusText').textContent = 'Passcode Belum Ditetapkan';
+ logoutUser(true, msg);
+ return true;
+ }
  if (code === 'USER_UNAUTHORIZED' || (resp && resp.userValid === false)) {
  const revokedName = strTrim(state.currentUser);
- const reason = msg || ('Akses pengguna "' + (revokedName || '-') + '" telah dinyahaktifkan oleh pentadbir. Sila log masuk semula.');
+ const reason = msg || ('Akses atau passcode pengguna "' + (revokedName || '-') + '" tidak sah / telah ditukar. Sila log masuk semula.');
  document.getElementById('syncStatusText').textContent = 'Akses Ditolak (Data Local Selamat)';
  logoutUser(true, reason);
  return true;
@@ -1935,6 +1954,8 @@ function loadLocal() {
  if (typeof state.apiKey !== 'string') state.apiKey = '';
  if (typeof state.currentUser !== 'string') state.currentUser = '';
  else state.currentUser = strTrim(state.currentUser);
+ if (typeof state.authToken !== 'string') state.authToken = '';
+ else state.authToken = strTrim(state.authToken);
 
  if (migratedFromLegacy && saveLocalNow()) {
  LEGACY_STORAGE_KEYS.forEach(function(k) {
@@ -2555,14 +2576,20 @@ async function fetchWithTimeout(url, options, timeoutMs) {
  }
 }
 
+function isUserAuthenticated() {
+ return Boolean(strTrim(state.currentUser) && strTrim(state.authToken));
+}
+
 function buildAppsScriptGetUrl() {
  const base = strTrim(state.scriptUrl);
  if (!base) return base;
  const params = [];
  const key = strTrim(state.apiKey);
  const user = strTrim(state.currentUser);
+ const token = strTrim(state.authToken);
  if (key) params.push('key=' + encodeURIComponent(key));
  if (user) params.push('user=' + encodeURIComponent(user));
+ if (token) params.push('token=' + encodeURIComponent(token));
  if (params.length === 0) return base;
  return base + (base.indexOf('?') >= 0 ? '&' : '?') + params.join('&');
 }
@@ -2579,7 +2606,9 @@ async function postToAppsScript(payloadObj) {
  const actName = strTrim(bodyObj.action);
  if (actName !== 'login') {
  const curUser = strTrim(state.currentUser);
+ const curToken = strTrim(state.authToken);
  if (curUser) bodyObj.userName = curUser;
+ if (curToken) bodyObj.authToken = curToken;
  }
  const timeoutMs = actName === 'archiveLot' ? 60000 : 25000;
  const res = await fetchWithTimeout(state.scriptUrl, {
@@ -2611,19 +2640,40 @@ function setLoginError(msg) {
  }
 }
 
+function toggleLoginPasscodeVisibility() {
+ const pinEl = document.getElementById('loginPinInput');
+ const eyeBtn = document.getElementById('btnTogglePasscodeEye');
+ if (!pinEl) return;
+ const showNow = pinEl.type === 'password';
+ pinEl.type = showNow ? 'text' : 'password';
+ if (eyeBtn) eyeBtn.textContent = showNow ? '🙈' : '👁️';
+ pinEl.focus();
+}
+
+function onLoginNameEnter() {
+ const pinEl = document.getElementById('loginPinInput');
+ if (pinEl && !strTrim(pinEl.value)) {
+ pinEl.focus();
+ return;
+ }
+ submitLogin();
+}
+
 function updateUserUI() {
  const user = strTrim(state.currentUser);
+ const authed = isUserAuthenticated();
  const badge = document.getElementById('btnUserBadge');
  const nameSpan = document.getElementById('topUserName');
  const overlay = document.getElementById('loginOverlay');
  const loginUrlEl = document.getElementById('loginScriptUrlInput');
  const loginApiEl = document.getElementById('loginApiKeyInput');
+ const nameEl = document.getElementById('loginNameInput');
 
  if (loginUrlEl) loginUrlEl.value = state.scriptUrl || DEFAULT_EXEC_URL;
  if (loginApiEl) loginApiEl.value = state.apiKey || '';
 
  if (badge && nameSpan) {
- if (user) {
+ if (authed) {
  nameSpan.textContent = user;
  badge.classList.remove('hidden');
  } else {
@@ -2632,17 +2682,22 @@ function updateUserUI() {
  }
  }
 
- if (overlay) {
- overlay.classList.toggle('hidden', Boolean(user));
+ // Jika pengguna naik taraf daripada versi lama tanpa passcode (ada nama, tiada authToken), pra-isi nama supaya mudah masukkan passcode
+ if (!authed && user && nameEl && !strTrim(nameEl.value)) {
+ nameEl.value = user;
  }
- document.body.classList.toggle('login-locked', !user);
+
+ if (overlay) {
+ overlay.classList.toggle('hidden', authed);
+ }
+ document.body.classList.toggle('login-locked', !authed);
 }
 
 async function submitLogin() {
  if (isLoggingIn) return;
  const nameEl = document.getElementById('loginNameInput');
  const pinEl = document.getElementById('loginPinInput');
- const pinWrap = document.getElementById('loginPinWrap');
+ const eyeBtn = document.getElementById('btnTogglePasscodeEye');
  const btn = document.getElementById('btnLoginSubmit');
  const loginUrlEl = document.getElementById('loginScriptUrlInput');
  const loginApiEl = document.getElementById('loginApiKeyInput');
@@ -2661,10 +2716,15 @@ async function submitLogin() {
  saveLocalNow();
 
  const name = nameEl ? strTrim(nameEl.value) : '';
- const pin = pinEl ? strTrim(pinEl.value) : '';
+ const passcode = pinEl ? strTrim(pinEl.value) : '';
  if (!name) {
  setLoginError('Sila masukkan nama pengguna anda.');
  if (nameEl) nameEl.focus();
+ return;
+ }
+ if (!passcode) {
+ setLoginError('Sila masukkan passcode pengguna anda.');
+ if (pinEl) pinEl.focus();
  return;
  }
  if (!state.scriptUrl) {
@@ -2676,30 +2736,35 @@ async function submitLogin() {
  setLoginError('');
  if (btn) {
  btn.disabled = true;
- btn.textContent = 'Menyemak akses...';
+ btn.textContent = 'Menyemak akses & passcode...';
  }
 
  try {
- const resp = await postToAppsScript({ action: 'login', name: name, pin: pin });
+ const resp = await postToAppsScript({ action: 'login', name: name, passcode: passcode, pin: passcode });
  if (resp && resp.status === 'success') {
+ const token = strTrim(resp.authToken);
+ if (!token) {
+ setLoginError('Pelayan Apps Script belum dikemas kini ke V2.9.3 (authToken tiada). Sila deploy Code.gs V2.9.3 dahulu.');
+ return;
+ }
  state.currentUser = strTrim(resp.userName) || name;
- if (pinEl) pinEl.value = '';
- if (pinWrap) pinWrap.classList.add('hidden');
+ state.authToken = token;
+ if (pinEl) {
+ pinEl.value = '';
+ pinEl.type = 'password';
+ }
+ if (eyeBtn) eyeBtn.textContent = '👁️';
  setLoginError('');
  saveLocalNow();
  updateUserUI();
  showToast('Selamat datang, ' + state.currentUser + '!');
  syncTwoWay();
  } else {
- const needPin = Boolean(resp && (resp.pinRequired || resp.code === 'PIN_REQUIRED' || resp.code === 'INVALID_PIN'));
- if (needPin && pinWrap) {
- pinWrap.classList.remove('hidden');
- if (pinEl) {
- if (resp && resp.code === 'INVALID_PIN') pinEl.value = '';
+ if (pinEl && resp && (resp.code === 'INVALID_PIN' || resp.code === 'PIN_REQUIRED')) {
+ if (resp.code === 'INVALID_PIN') pinEl.value = '';
  pinEl.focus();
  }
- }
- setLoginError((resp && resp.message) || 'Log masuk gagal. Sila semak nama pengguna anda.');
+ setLoginError((resp && resp.message) || 'Log masuk gagal. Sila semak nama pengguna dan passcode anda.');
  }
  } catch (e) {
  setLoginError('Gagal menghubungi pelayan: ' + e.message + '. Semak sambungan internet atau URL Apps Script.');
@@ -2726,14 +2791,18 @@ function logoutUser(forceSilent, reasonMsg) {
 
  saveDraftState();
  state.currentUser = '';
+ state.authToken = '';
  saveLocalNow();
 
  const nameEl = document.getElementById('loginNameInput');
  const pinEl = document.getElementById('loginPinInput');
- const pinWrap = document.getElementById('loginPinWrap');
- if (nameEl) nameEl.value = '';
- if (pinEl) pinEl.value = '';
- if (pinWrap) pinWrap.classList.add('hidden');
+ const eyeBtn = document.getElementById('btnTogglePasscodeEye');
+ if (nameEl) nameEl.value = forceSilent ? curUser : '';
+ if (pinEl) {
+ pinEl.value = '';
+ pinEl.type = 'password';
+ }
+ if (eyeBtn) eyeBtn.textContent = '👁️';
  updateUserUI();
 
  if (reasonMsg) {
@@ -2743,7 +2812,8 @@ function logoutUser(forceSilent, reasonMsg) {
  setLoginError('');
  showToast('Anda telah log keluar.');
  }
- if (nameEl) nameEl.focus();
+ if (forceSilent && curUser && pinEl) pinEl.focus();
+ else if (nameEl) nameEl.focus();
 }
 
 function setDept(dept) {
@@ -3509,9 +3579,9 @@ async function submitChecking() {
  return showToast('Sedang menyegerakkan data... sila cuba sebentar lagi');
  }
  const checkedByUser = strTrim(state.currentUser);
- if (!checkedByUser) {
+ if (!isUserAuthenticated()) {
  updateUserUI();
- return showToast('Sila log masuk dahulu sebelum menyimpan rekod');
+ return showToast('Sila log masuk dengan nama & passcode dahulu sebelum menyimpan rekod');
  }
  checkMidnightDateRollover();
 
@@ -5311,9 +5381,9 @@ async function syncTwoWay(opts) {
  return;
  }
  const activeUser = strTrim(state.currentUser);
- if (!activeUser) {
+ if (!isUserAuthenticated()) {
  updateUserUI();
- if (!silentSuccess) showToast('Sila log masuk dahulu sebelum Sync');
+ if (!silentSuccess) showToast('Sila log masuk dengan nama & passcode dahulu sebelum Sync');
  return;
  }
  if (navigator.onLine === false) {
@@ -5468,7 +5538,7 @@ async function syncTwoWay(opts) {
 
 function exportBackupJson() {
  saveDraftState();
- const safeExport = Object.assign({}, state, { apiKey: '', currentUser: '' });
+ const safeExport = Object.assign({}, state, { apiKey: '', currentUser: '', authToken: '' });
  const blob = new Blob([JSON.stringify(safeExport, null, 2)], { type: 'application/json' });
  const url = URL.createObjectURL(blob);
  const a = document.createElement('a');
@@ -5485,6 +5555,7 @@ function importBackupJson(ev) {
  const prevApiKey = state.apiKey || '';
  const prevScriptUrl = state.scriptUrl || DEFAULT_EXEC_URL;
  const prevCurrentUser = state.currentUser || '';
+ const prevAuthToken = state.authToken || '';
  const reader = new FileReader();
  reader.onload = function(e) {
  try {
@@ -5497,6 +5568,7 @@ function importBackupJson(ev) {
  if (!strTrim(state.apiKey) && prevApiKey) state.apiKey = prevApiKey;
  if (typeof state.apiKey !== 'string') state.apiKey = '';
  state.currentUser = prevCurrentUser;
+ state.authToken = prevAuthToken;
  if (state.dept !== 'Woven' && state.dept !== 'Non-Woven') state.dept = 'Woven';
  if (!state.draftsByLot || typeof state.draftsByLot !== 'object') state.draftsByLot = {};
  if (!state.excelCopiedKeys || typeof state.excelCopiedKeys !== 'object') state.excelCopiedKeys = {};
@@ -5560,7 +5632,7 @@ document.addEventListener('focusout', function() {
 });
 
 window.addEventListener('online', function() {
- if (strTrim(state.currentUser) && strTrim(state.scriptUrl) && !isSyncing && !isSubmitting && getTotalPendingCount() > 0) {
+ if (isUserAuthenticated() && strTrim(state.scriptUrl) && !isSyncing && !isSubmitting && getTotalPendingCount() > 0) {
  showToast('Sambungan pulih — menyegerakkan ' + getTotalPendingCount() + ' data pending...');
  syncTwoWay();
  }
@@ -5570,10 +5642,17 @@ loadLocal();
 setDept(state.dept);
 updateUserUI();
 
-// Auto-Sync semasa aplikasi dibuka jika pengguna sudah log masuk & dalam talian
-if (strTrim(state.currentUser) && strTrim(state.scriptUrl) && navigator.onLine !== false) {
+// Jika pengguna naik taraf daripada versi lama tanpa passcode, fokus terus kotak passcode
+if (strTrim(state.currentUser) && !strTrim(state.authToken)) {
+ setLoginError('Keselamatan dinaik taraf: Sila masukkan passcode anda untuk meneruskan.');
+ const pinFocusEl = document.getElementById('loginPinInput');
+ if (pinFocusEl) setTimeout(function() { pinFocusEl.focus(); }, 150);
+}
+
+// Auto-Sync semasa aplikasi dibuka jika pengguna sudah log masuk (dengan passcode sah) & dalam talian
+if (isUserAuthenticated() && strTrim(state.scriptUrl) && navigator.onLine !== false) {
  setTimeout(function() {
- if (strTrim(state.currentUser) && !isSyncing && !isSubmitting) {
+ if (isUserAuthenticated() && !isSyncing && !isSubmitting) {
  syncTwoWay({ silentSuccess: true });
  }
  }, 200);
