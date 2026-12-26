@@ -1,17 +1,28 @@
-// Service Worker - N&NW Checker V2.9.1 (Offline-First App Shell)
-const CACHE_NAME = 'nnw-checker-v2.9.1';
-const APP_SHELL_ASSETS = [
+// Service Worker - N&NW Checker V2.9.2 (Offline-First App Shell)
+const CACHE_NAME = 'nnw-checker-v2.9.2';
+const CORE_APP_SHELL_ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './icon-192.png',
   './icon-512.png'
 ];
+const OPTIONAL_APP_ASSETS = [
+  './icon-512-maskable.png'
+];
 
 self.addEventListener('install', function(event) {
   event.waitUntil(
     caches.open(CACHE_NAME).then(function(cache) {
-      return cache.addAll(APP_SHELL_ASSETS);
+      return cache.addAll(CORE_APP_SHELL_ASSETS).then(function() {
+        return Promise.all(
+          OPTIONAL_APP_ASSETS.map(function(assetUrl) {
+            return cache.add(assetUrl).catch(function() {
+              return null;
+            });
+          })
+        );
+      });
     }).then(function() {
       return self.skipWaiting();
     })
@@ -43,7 +54,7 @@ self.addEventListener('fetch', function(event) {
   // Jangan sekali-kali cache panggilan API rentas domain (cth. Google Apps Script)
   if (url.origin !== self.location.origin) return;
 
-  // Strategi Network-First dengan sandaran Cache untuk fail aplikasi sendiri
+  // Strategi Network-First dengan sandaran Cache yang betul untuk fail aplikasi sendiri
   event.respondWith(
     fetch(req).then(function(networkResp) {
       if (networkResp && networkResp.ok && networkResp.type === 'basic') {
@@ -54,10 +65,20 @@ self.addEventListener('fetch', function(event) {
       }
       return networkResp;
     }).catch(function() {
-      return caches.match(req).then(function(cachedResp) {
+      return caches.match(req, { ignoreSearch: req.mode === 'navigate' }).then(function(cachedResp) {
         if (cachedResp) return cachedResp;
         if (req.mode === 'navigate') {
-          return caches.match('./index.html') || caches.match('./');
+          return caches.match('./index.html').then(function(indexResp) {
+            if (indexResp) return indexResp;
+            return caches.match('./').then(function(rootResp) {
+              if (rootResp) return rootResp;
+              return new Response('Offline — fail aplikasi belum disimpan dalam cache.', {
+                status: 503,
+                statusText: 'Offline',
+                headers: { 'Content-Type': 'text/plain; charset=utf-8' }
+              });
+            });
+          });
         }
         return new Response('Offline', { status: 503, statusText: 'Offline' });
       });
