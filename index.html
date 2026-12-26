@@ -37,7 +37,7 @@
  body {
  margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
  background: var(--bg); color: var(--text);
- padding-bottom: calc(114px + env(safe-area-inset-bottom, 0px));
+ padding-bottom: calc(122px + env(safe-area-inset-bottom, 0px));
  }
  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
  .hidden { display: none !important; }
@@ -226,25 +226,48 @@
 
  .thumb-bar {
  position: fixed; bottom: calc(52px + env(safe-area-inset-bottom, 0px)); left: 0; right: 0; z-index: 45;
- padding: 0 10px 4px; pointer-events: none;
+ padding: 0 10px 5px; pointer-events: none;
  }
  body.input-focused .thumb-bar { display: none !important; }
  .thumb-inner {
- max-width: 720px; margin: 0 auto; background: #fff; border: 1px solid var(--border);
- border-radius: 12px; padding: 4px 5px; display: flex; align-items: center;
- justify-content: space-between; gap: 5px; box-shadow: 0 3px 10px rgba(0,0,0,0.12);
- pointer-events: auto;
+ max-width: 720px; margin: 0 auto; pointer-events: auto;
  }
- .thumb-nav-btn {
- background: #f8fafc; color: var(--text); border: 1px solid var(--border);
- border-radius: 8px; padding: 6px 9px; font-size: 11.5px; font-weight: 800;
- flex-shrink: 0; cursor: pointer; min-height: 36px;
+ .thumb-lot-tab {
+ width: 100%; background: #fff; border: 1.5px solid var(--primary);
+ border-radius: 13px; padding: 7px 10px 7px 12px;
+ display: flex; align-items: center; justify-content: space-between; gap: 10px;
+ box-shadow: 0 4px 14px rgba(15, 23, 42, 0.14);
+ cursor: pointer; text-align: left; min-height: 48px;
+ transition: transform 0.12s, box-shadow 0.15s, background 0.15s;
  }
- .thumb-center-btn {
- flex: 1; min-width: 0; background: var(--primary-light); color: var(--primary);
- border: 1px solid var(--primary-border); border-radius: 8px; padding: 6px 8px;
- font-size: 12px; font-weight: 800; cursor: pointer; min-height: 36px;
- display: flex; align-items: center; justify-content: center; gap: 5px;
+ .thumb-lot-tab:active {
+ transform: scale(0.985);
+ background: var(--primary-light);
+ }
+ .thumb-lot-left {
+ min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 1px;
+ }
+ .thumb-lot-kicker {
+ font-size: 10px; font-weight: 800; letter-spacing: 0.45px;
+ color: var(--primary); text-transform: uppercase; line-height: 1.1;
+ }
+ .thumb-lot-main {
+ display: flex; align-items: baseline; gap: 6px; min-width: 0;
+ overflow: hidden; white-space: nowrap;
+ }
+ .thumb-lot-code {
+ font-size: 14px; font-weight: 900; color: var(--text);
+ flex-shrink: 0;
+ }
+ .thumb-lot-meta {
+ font-size: 11.5px; font-weight: 700; color: var(--muted);
+ overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+ }
+ .thumb-lot-cta {
+ background: var(--primary); color: #fff;
+ border-radius: 9px; padding: 7px 11px;
+ font-size: 12px; font-weight: 800; white-space: nowrap; flex-shrink: 0;
+ display: inline-flex; align-items: center; gap: 4px;
  }
 
  .modal-backdrop {
@@ -765,7 +788,7 @@
  </button>
  </div>
  <div class="lot-meta-line1 mono" id="dispMetaLine1">-</div>
- <div class="lot-meta-line2" id="dispMetaLine2">Tap Lot di bawah atau + Lot untuk pilih Lot</div>
+ <div class="lot-meta-line2" id="dispMetaLine2">Tap Pilihan Lot di bawah atau + Lot untuk pilih Lot</div>
  <div class="lot-chips-row">
  <span class="info-chip mono">MTR: <b id="dispMtr">100</b></span>
  <span class="info-chip mono">Location: <b id="dispLocation">-</b></span>
@@ -1018,12 +1041,16 @@
 
 <div id="thumbLotSwitcherBar" class="thumb-bar">
  <div class="thumb-inner">
- <button type="button" class="thumb-nav-btn" onclick="switchRelativeLot(-1)">◀ Sebelum</button>
- <button type="button" class="thumb-center-btn" onclick="openLotSheetModal()">
- <span id="thumbLotLabel" class="mono" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Pilih Lot</span>
- <span style="font-size:10px;">▲</span>
+ <button type="button" class="thumb-lot-tab" onclick="openLotSheetModal()" aria-label="Pilihan Lot">
+ <span class="thumb-lot-left">
+ <span class="thumb-lot-kicker">📦 PILIHAN LOT</span>
+ <span class="thumb-lot-main">
+ <span id="thumbLotLabel" class="thumb-lot-code mono">Pilih Lot</span>
+ <span id="thumbLotMeta" class="thumb-lot-meta mono hidden"></span>
+ </span>
+ </span>
+ <span id="thumbLotAction" class="thumb-lot-cta">Tukar ▴</span>
  </button>
- <button type="button" class="thumb-nav-btn" onclick="switchRelativeLot(1)">Seterusnya ▶</button>
  </div>
 </div>
 
@@ -2144,7 +2171,7 @@ function updateLotHeaderDisplay() {
 
  const line1Parts = [itemMaster, width ? ('W: ' + width) : '', mtr ? (mtr + 'm') : ''].filter(Boolean);
  document.getElementById('dispMetaLine1').textContent = line1Parts.length > 0 ? line1Parts.join(' • ') : '-';
- document.getElementById('dispMetaLine2').textContent = desc || ((!lot && (article || itemMaster)) ? 'Tap "Edit Lot" atau "Isi Lot No" untuk masukkan Lot No sebelum Checking' : 'Tap Lot di bawah atau + Lot untuk pilih Lot');
+ document.getElementById('dispMetaLine2').textContent = desc || ((!lot && (article || itemMaster)) ? 'Tap "Edit Lot" atau "Isi Lot No" untuk masukkan Lot No sebelum Checking' : 'Tap Pilihan Lot di bawah atau + Lot untuk pilih Lot');
  document.getElementById('dispMtr').textContent = mtr;
  document.getElementById('dispLocation').textContent = loc || '-';
  document.getElementById('previewAlLot').textContent = lot ? (lot + '-AL') : 'Lot-AL';
@@ -2169,24 +2196,28 @@ function updateLotHeaderDisplay() {
  pendChip.classList.add('hidden');
  }
 
- const rollInfo = lot ? (' (' + counts.synced + ' roll • ' + counts.excel + ' excel' + (counts.draft > 0 ? (' +' + counts.draft + ' draf') : '') + ')') : '';
- const thumbName = lot || (article ? (article + ' (Tiada Lot)') : ('Pilih Lot ' + state.dept));
- document.getElementById('thumbLotLabel').textContent = lot ? (lot + rollInfo) : thumbName;
- updateSyncQueueIndicator();
-}
-
-function switchRelativeLot(step) {
- saveDraftState();
- const list = getCombinedLotOptionsForDept();
- if (list.length === 0) {
- openNewLotModal();
- return;
+ const thumbLabelEl = document.getElementById('thumbLotLabel');
+ const thumbMetaEl = document.getElementById('thumbLotMeta');
+ const thumbActionEl = document.getElementById('thumbLotAction');
+ if (lot) {
+ if (thumbLabelEl) thumbLabelEl.textContent = lot;
+ if (thumbMetaEl) {
+ const metaParts = [counts.synced + ' roll', counts.excel + ' excel'];
+ if (counts.draft > 0) metaParts.push('+' + counts.draft + ' draf');
+ if (counts.pending > 0) metaParts.push(counts.pending + ' pend');
+ thumbMetaEl.textContent = '• ' + metaParts.join(' • ');
+ thumbMetaEl.classList.remove('hidden');
  }
- const curObj = getActiveLotObj();
- const idx = list.findIndex(function(x) { return isSameOptionItem(x, curObj); });
- const nextIdx = idx === -1 ? 0 : (idx + step + list.length) % list.length;
- selectLotFromSheet(list[nextIdx]);
- showToast('Item aktif: ' + (list[nextIdx].Lot_No || list[nextIdx].Article || list[nextIdx].Item_Master));
+ if (thumbActionEl) thumbActionEl.textContent = 'Tukar ▴';
+ } else {
+ if (thumbLabelEl) thumbLabelEl.textContent = article ? (article + ' (Tiada Lot)') : ('Belum Pilih Lot (' + state.dept + ')');
+ if (thumbMetaEl) {
+ thumbMetaEl.textContent = '';
+ thumbMetaEl.classList.add('hidden');
+ }
+ if (thumbActionEl) thumbActionEl.textContent = 'Pilih ▴';
+ }
+ updateSyncQueueIndicator();
 }
 
 function clearActiveLotForDept() {
